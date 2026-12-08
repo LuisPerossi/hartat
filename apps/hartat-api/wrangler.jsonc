@@ -3,11 +3,13 @@
   "name": "hartat-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-08-23",
+  "workers_dev": false,
+  "preview_urls": false,
   "d1_databases": [
     {
       "binding": "db",
       "database_name": "hartat-database",
-      "database_id": "073f0770-32bd-4117-9059-683babf5cfda",
+      "database_id": "67cadac5-f14d-4d74-bc96-36c23bcd77d1",
       "remote": true
     }
   ],
@@ -20,6 +22,6 @@
   ],
   "vars": {
     "R2_BUCKET_URL": "https://pub-6d71cdb9063b480da2ce87f884b8502a.r2.dev",
-    "CORS_ORIGINS": "http://localhost:5173"
+    "CORS_ORIGINS": "https://hartat.com.br,https://www.hartat.com.br,https://admin.hartat.com.br,https://hartat-admin.pages.dev,http://localhost:5173"
   }
 }
