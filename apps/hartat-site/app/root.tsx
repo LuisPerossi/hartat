@@ -7,6 +7,8 @@ import {
   ScrollRestoration,
 } from "react-router";
 import type { Route } from "./+types/root";
+import { Footer } from "@/components/layout/Footer";
+import { Sidebar } from "@/components/layout/Sidebar";
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [
@@ -41,7 +43,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   let stack: string | undefined;
 
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Erro";
+    message = error.status === 404 ? "Erro 404" : "Erro";
     details =
       error.status === 404
         ? "A página solicitada não foi encontrada."
@@ -52,14 +54,20 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16">
-      <h1 className="font-serif text-3xl font-bold">{message}</h1>
-      <p className="mt-2 text-base">{details}</p>
-      {stack && (
-        <pre className="mt-4 overflow-x-auto rounded-lg bg-black/5 p-4 text-xs">
-          <code>{stack}</code>
-        </pre>
-      )}
-    </main>
+    <div className="flex min-h-screen flex-col lg:flex-row">
+      <Sidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-16">
+          <h1 className="font-serif text-3xl font-bold">{message}</h1>
+          <p className="mt-2 text-base">{details}</p>
+          {stack && (
+            <pre className="mt-4 overflow-x-auto rounded-lg bg-black/5 p-4 text-xs">
+              <code>{stack}</code>
+            </pre>
+          )}
+        </main>
+        <Footer />
+      </div>
+    </div>
   );
 }
