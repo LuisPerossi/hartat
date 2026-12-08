@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
 import { ArrowSquareOutIcon, CalendarBlankIcon, ImageIcon, PencilIcon, TrashIcon } from "@phosphor-icons/react"
-import { API_URL } from "@/config/env"
+import { getImageUrl } from "@/config/env"
 import type { Event } from "@hartat/types/events"
 import { deleteEvent } from "../utils/events"
 import { formatDisplayUrl, formatEventSchedule, getEventStatus } from "../utils/format"
@@ -91,7 +91,7 @@ function EventList({ events, emptyMessage, onDeleted, setIsLoading }: EventListP
                                         <td className="py-3 px-4 text-center">
                                             {event.image?.key ? (
                                                 <img
-                                                    src={`${API_URL}/images/${event.image.key}?preview`}
+                                                    src={getImageUrl(event.image.key, { preview: true })}
                                                     alt={event.title}
                                                     className="w-12 h-12 min-w-12 aspect-square rounded object-cover mx-auto border border-gray-200"
                                                 />
@@ -198,7 +198,7 @@ function EventList({ events, emptyMessage, onDeleted, setIsLoading }: EventListP
                                 <div className="flex items-start gap-3">
                                     {event.image?.key ? (
                                         <img
-                                            src={`${API_URL}/images/${event.image.key}?preview`}
+                                            src={getImageUrl(event.image.key, { preview: true })}
                                             alt={event.title}
                                             className="w-14 h-14 min-w-14 aspect-square rounded object-cover shrink-0 border border-gray-200"
                                         />

@@ -16,14 +16,28 @@ export function getBannerAlignmentClass(
 }
 
 export function getImageUrl(
-  apiUrl: string,
+  mediaUrl: string,
   key?: string | null,
   options?: { preview?: boolean },
 ): string | null {
   if (!key) return null;
-  const base = apiUrl.replace(/\/+$/, "");
-  const suffix = options?.preview ? "?preview" : "";
-  return `${base}/images/${encodeURIComponent(key)}${suffix}`;
+  const base = mediaUrl.replace(/\/+$/, "");
+  const objectKey = options?.preview ? `${key}_thumbnail` : key;
+  return `${base}/${encodeURIComponent(objectKey)}`;
+}
+
+export function rewriteMediaUrls(
+  html: string,
+  mediaUrl: string,
+  apiUrl: string,
+): string {
+  const target = mediaUrl.replace(/\/+$/, "");
+  const apiBase = apiUrl.replace(/\/+$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(
+    `(?:${apiBase}|https://api\\.hartat\\.com\\.br)/images/`,
+    "g",
+  );
+  return html.replace(pattern, `${target}/`);
 }
 
 export function stripHtml(html: string): string {

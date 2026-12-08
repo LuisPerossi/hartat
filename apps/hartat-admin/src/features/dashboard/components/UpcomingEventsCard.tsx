@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
 import { ArrowRightIcon, CalendarBlankIcon, ImageIcon, PencilIcon } from "@phosphor-icons/react"
-import { API_URL } from "@/config/env"
+import { getImageUrl } from "@/config/env"
 import type { Event } from "@hartat/types/events"
 import { formatEventSchedule, getEventStatus } from "@/features/event-manager/utils/format"
 
@@ -71,7 +71,7 @@ function UpcomingEventsCard({ events }: UpcomingEventsCardProps) {
                             >
                                 {event.image?.key ? (
                                     <img
-                                        src={`${API_URL}/images/${event.image.key}?preview`}
+                                        src={getImageUrl(event.image.key, { preview: true })}
                                         alt={event.title}
                                         className="w-11 h-11 min-w-11 aspect-square rounded object-cover border border-gray-200 shrink-0"
                                     />

@@ -37,8 +37,8 @@ export function meta({}: Route.MetaArgs) {
 
 export async function loader({ context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
-  const apiUrl = env.API_URL;
-  const api = createApiClient(apiUrl, env.API);
+  const api = createApiClient(env.API_URL, env.API);
+  const mediaUrl = env.MEDIA_URL;
   const todayKey = isoToDateKey(new Date().toISOString());
 
   let specialEvents: Event[] = [];
@@ -70,11 +70,11 @@ export async function loader({ context }: Route.LoaderArgs) {
     console.error("Failed to fetch events:", error);
   }
 
-  return { specialEvents, regularEvents, todayKey, apiUrl };
+  return { specialEvents, regularEvents, todayKey, mediaUrl };
 }
 
 export default function Programacao({ loaderData }: Route.ComponentProps) {
-  const { specialEvents, regularEvents, todayKey, apiUrl } = loaderData;
+  const { specialEvents, regularEvents, todayKey, mediaUrl } = loaderData;
   const initial = parseDateKey(todayKey);
 
   const [viewYear, setViewYear] = useState(initial.year);
@@ -219,7 +219,7 @@ export default function Programacao({ loaderData }: Route.ComponentProps) {
                 <EventCard
                   key={event.id}
                   event={event}
-                  apiUrl={apiUrl}
+                  mediaUrl={mediaUrl}
                   todayKey={todayKey}
                   variant="special"
                 />
@@ -286,7 +286,7 @@ export default function Programacao({ loaderData }: Route.ComponentProps) {
               <EventCard
                 key={event.id}
                 event={event}
-                apiUrl={apiUrl}
+                mediaUrl={mediaUrl}
                 todayKey={todayKey}
                 variant="regular"
               />

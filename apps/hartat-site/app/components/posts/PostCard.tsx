@@ -12,12 +12,12 @@ import { CategoryBadge } from "@/components/ui/CategoryBadge";
 
 interface PostCardProps {
   post: Post;
-  apiUrl: string;
+  mediaUrl: string;
 }
 
-export function PostCard({ post, apiUrl }: PostCardProps) {
+export function PostCard({ post, mediaUrl }: PostCardProps) {
   const imageUrl =
-    getImageUrl(apiUrl, post.image?.key, { preview: true }) ??
+    getImageUrl(mediaUrl, post.image?.key, { preview: true }) ??
     DEFAULT_FALLBACK_IMAGE;
   const summary = post.excerpt?.trim() || stripHtml(post.content);
   const formattedDate = formatShortDate(post.createdAt);

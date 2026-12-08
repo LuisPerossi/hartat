@@ -1,5 +1,5 @@
 import { CalendarBlankIcon, ImageIcon, InfoIcon, LinkIcon } from "@phosphor-icons/react"
-import { API_URL } from "@/config/env"
+import { getImageUrl } from "@/config/env"
 import type { EventType } from "@hartat/types/events"
 import { formatDisplayUrl, formatEventScheduleFromInputs } from "../utils/format"
 
@@ -38,7 +38,7 @@ function EventCardPreview({
             <div className="sm:w-56 md:w-64 shrink-0 bg-gray-100 flex items-center justify-center aspect-square">
                 {imageKey ? (
                     <img
-                        src={`${API_URL}/images/${imageKey}`}
+                        src={getImageUrl(imageKey)}
                         alt={imageName || title || "Capa do evento"}
                         className="w-full h-full object-cover"
                     />

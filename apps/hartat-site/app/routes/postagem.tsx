@@ -10,6 +10,7 @@ import {
   getBannerAlignmentClass,
   getImageUrl,
   isPostModified,
+  rewriteMediaUrls,
   stripHtml,
 } from "@/lib/format";
 import { CategoryBadge } from "@/components/ui/CategoryBadge";
@@ -19,13 +20,13 @@ export function meta({ loaderData }: Route.MetaArgs) {
     return [{ title: "Postagem não encontrada — Espaço Hartãt" }];
   }
 
-  const { post, apiUrl } = loaderData;
+  const { post, mediaUrl, apiUrl } = loaderData;
   const rawDescription = post.excerpt?.trim() || stripHtml(post.content);
   const description =
     rawDescription.length > 160
       ? `${rawDescription.slice(0, 157).trimEnd()}...`
       : rawDescription;
-  const imageUrl = getImageUrl(apiUrl, post.image?.key);
+  const imageUrl = getImageUrl(mediaUrl, post.image?.key);
 
   const tags = [
     { title: `${post.title} — Espaço Hartãt` },
@@ -46,6 +47,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const apiUrl = env.API_URL;
   const api = createApiClient(apiUrl, env.API);
+  const mediaUrl = env.MEDIA_URL;
 
   try {
     const response = await api.getPostBySlug(params.slug);
@@ -55,7 +57,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
       throw new Response("Postagem não encontrada", { status: 404 });
     }
 
-    return { post, apiUrl };
+    return { post, mediaUrl, apiUrl };
   } catch (error) {
     if (error instanceof Response) throw error;
     if (error instanceof ApiError && error.status === 404) {
@@ -66,10 +68,10 @@ export async function loader({ params, context }: Route.LoaderArgs) {
 }
 
 export default function Postagem({ loaderData }: Route.ComponentProps) {
-  const { post, apiUrl } = loaderData;
+  const { post, mediaUrl, apiUrl } = loaderData;
   const navigate = useNavigate();
 
-  const bannerUrl = getImageUrl(apiUrl, post.image?.key);
+  const bannerUrl = getImageUrl(mediaUrl, post.image?.key);
   const createdDate = formatDateTime(post.createdAt);
   const modified = isPostModified(post.createdAt, post.updatedAt);
   const updatedDate = modified ? formatDateTime(post.updatedAt) : null;
@@ -158,7 +160,7 @@ export default function Postagem({ loaderData }: Route.ComponentProps) {
         {/* Rendered Rich Text (Quill HTML) */}
         <div
           className="post-content mt-8 wrap-break-word text-base leading-relaxed text-black sm:text-lg"
-          dangerouslySetInnerHTML={{ __html: post.content }}
+          dangerouslySetInnerHTML={{ __html: rewriteMediaUrls(post.content, mediaUrl, apiUrl) }}
         />
       </div>
     </article>

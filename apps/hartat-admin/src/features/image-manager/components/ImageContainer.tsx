@@ -1,4 +1,4 @@
-import { API_URL } from "@/config/env"
+import { API_URL, getImageUrl } from "@/config/env"
 import type { Image } from "@hartat/types/images"
 
 import { DownloadIcon, PencilIcon, TrashIcon } from "@phosphor-icons/react"
@@ -134,7 +134,7 @@ function ImageContainer({ image, selectedImages, setSelectedImages, setForceRelo
                 </div>
 
                 <img
-                    src={`${imageUrl}?preview`}
+                    src={getImageUrl(image.key, { preview: true })}
                     alt={image.name}
                     className="w-full aspect-square object-cover cursor-pointer block"
                     onClick={handleClick}

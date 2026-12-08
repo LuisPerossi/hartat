@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom"
 import { ArrowLeftIcon, CalendarBlankIcon, ClockCounterClockwiseIcon, PencilIcon, StarIcon } from "@phosphor-icons/react"
-import { API_URL } from "@/config/env"
+import { getImageUrl } from "@/config/env"
 import type { Post } from "@hartat/types/posts"
 import { formatDateTime, getBannerAlignmentClass, isPostModified } from "../utils/format"
 import CategoryBadge from "@/components/CategoryBadge"
@@ -22,7 +22,7 @@ function PostPreview({ post, isDraft = false, returnTo }: PostPreviewProps) {
     const formattedUpdatedAt = modified ? formatDateTime(post.updatedAt) : null
 
     const bannerUrl = post.image?.key
-        ? `${API_URL}/images/${post.image.key}`
+        ? getImageUrl(post.image.key)
         : null
 
     const handleBack = () => {

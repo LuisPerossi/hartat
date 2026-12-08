@@ -30,8 +30,8 @@ export function meta({}: Route.MetaArgs) {
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
-  const apiUrl = env.API_URL;
-  const api = createApiClient(apiUrl, env.API);
+  const api = createApiClient(env.API_URL, env.API);
+  const mediaUrl = env.MEDIA_URL;
 
   const url = new URL(request.url);
   const rawCategories = url.searchParams
@@ -151,7 +151,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     hasRawCategoryFilter: rawCategories.length > 0,
     search,
     sort: sortParam,
-    apiUrl,
+    mediaUrl,
   };
 }
 
@@ -164,7 +164,7 @@ export default function Postagens({ loaderData }: Route.ComponentProps) {
     hasRawCategoryFilter,
     search,
     sort,
-    apiUrl,
+    mediaUrl,
   } = loaderData;
   const [searchParams] = useSearchParams();
 
@@ -336,7 +336,7 @@ export default function Postagens({ loaderData }: Route.ComponentProps) {
       {posts.length > 0 ? (
         <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {posts.map((post) => (
-            <PostCard key={post.id} post={post} apiUrl={apiUrl} />
+            <PostCard key={post.id} post={post} mediaUrl={mediaUrl} />
           ))}
         </div>
       ) : (

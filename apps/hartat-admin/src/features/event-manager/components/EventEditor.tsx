@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useBlocker, useNavigate } from "react-router-dom"
 import { ArrowLeftIcon, CalendarBlankIcon, FloppyDiskIcon, ImageIcon, SparkleIcon, TrashIcon } from "@phosphor-icons/react"
-import { API_URL } from "@/config/env"
+import { getImageUrl } from "@/config/env"
 import type { Event, EventType } from "@hartat/types/events"
 import type { Image } from "@hartat/types/images"
 import ImageSelectModal from "@/features/image-manager/components/ImageSelectModal"
@@ -281,7 +281,7 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
                         <div className="relative group rounded-lg overflow-hidden border border-gray-300 max-h-80 bg-gray-100 flex items-center justify-center">
                             {selectedCover.key ? (
                                 <img
-                                    src={`${API_URL}/images/${selectedCover.key}`}
+                                    src={getImageUrl(selectedCover.key)}
                                     alt={selectedCover.name}
                                     className="w-full h-64 object-cover"
                                 />

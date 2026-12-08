@@ -10,7 +10,8 @@
   },
   "upload_source_maps": true,
   "vars": {
-    "API_URL": "https://api.hartat.com.br"
+    "API_URL": "https://api.hartat.com.br",
+    "MEDIA_URL": "https://media.hartat.com.br"
   },
   "services": [
     {

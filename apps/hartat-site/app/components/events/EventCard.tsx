@@ -12,7 +12,7 @@ import {
 
 interface EventCardProps {
   event: Event;
-  apiUrl: string;
+  mediaUrl: string;
   todayKey: string;
   variant?: "special" | "regular";
 }
@@ -34,12 +34,12 @@ const STATUS_BADGE = {
 
 export function EventCard({
   event,
-  apiUrl,
+  mediaUrl,
   todayKey,
   variant = "regular",
 }: EventCardProps) {
   const imageUrl =
-    getImageUrl(apiUrl, event.image?.key, { preview: true }) ??
+    getImageUrl(mediaUrl, event.image?.key, { preview: true }) ??
     DEFAULT_FALLBACK_IMAGE;
   const { dateLabel, timeLabel } = formatEventSchedule(event);
   const status = getEventVisualStatus(event, todayKey);

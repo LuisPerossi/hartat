@@ -57,8 +57,8 @@ export function meta({}: Route.MetaArgs) {
 
 export async function loader({ context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
-  const apiUrl = env.API_URL;
-  const api = createApiClient(apiUrl, env.API);
+  const api = createApiClient(env.API_URL, env.API);
+  const mediaUrl = env.MEDIA_URL;
 
   let highlightedPosts: Post[] = [];
   try {
@@ -75,11 +75,11 @@ export async function loader({ context }: Route.LoaderArgs) {
     console.error("Failed to fetch highlighted posts:", error);
   }
 
-  return { highlightedPosts, apiUrl };
+  return { highlightedPosts, mediaUrl };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { highlightedPosts, apiUrl } = loaderData;
+  const { highlightedPosts, mediaUrl } = loaderData;
 
   return (
     <div>
@@ -164,7 +164,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             {highlightedPosts.length > 0 ? (
               <div className="mt-6 flex snap-x snap-mandatory gap-6 overflow-x-auto pb-2">
                 {highlightedPosts.map((post) => (
-                  <HighlightCard key={post.id} post={post} apiUrl={apiUrl} />
+                  <HighlightCard key={post.id} post={post} mediaUrl={mediaUrl} />
                 ))}
               </div>
             ) : (

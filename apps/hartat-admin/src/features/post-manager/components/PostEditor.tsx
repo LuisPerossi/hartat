@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useBlocker, useNavigate } from "react-router-dom"
 import { ArrowClockwiseIcon, ArrowLeftIcon, EyeIcon, FloppyDiskIcon, ImageIcon, QuestionIcon, StarIcon, TrashIcon } from "@phosphor-icons/react"
-import { API_URL } from "@/config/env"
+import { getImageUrl } from "@/config/env"
 import type { BannerAlignment, Post } from "@hartat/types/posts"
 import type { Category } from "@hartat/types/categories"
 import type { Image } from "@hartat/types/images"
@@ -358,7 +358,7 @@ function PostEditor({ initialPost, draftPost, isEditing = false }: PostEditorPro
                         <div className="relative group rounded-lg overflow-hidden border border-gray-300 max-h-80 bg-gray-100 flex items-center justify-center">
                             {selectedBanner.key ? (
                                 <img
-                                    src={`${API_URL}/images/${selectedBanner.key}`}
+                                    src={getImageUrl(selectedBanner.key)}
                                     alt={selectedBanner.name}
                                     className={`w-full h-64 object-cover ${getBannerAlignmentClass(bannerAlignment)}`}
                                 />

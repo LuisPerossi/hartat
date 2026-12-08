@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
 import { EyeIcon, ImageIcon, PencilIcon, StarIcon, TrashIcon } from "@phosphor-icons/react"
-import { API_URL } from "@/config/env"
+import { getImageUrl } from "@/config/env"
 import type { Post } from "@hartat/types/posts"
 import { deletePost, updatePost } from "../utils/posts"
 import { formatDateTime, getBannerAlignmentClass, isPostModified } from "../utils/format"
@@ -76,7 +76,7 @@ function PostList({ posts, onDeleted, setIsLoading }: PostListProps) {
                                         <td className="py-3 px-4 text-center">
                                             {post.image?.key ? (
                                                 <img
-                                                    src={`${API_URL}/images/${post.image.key}?preview`}
+                                                    src={getImageUrl(post.image.key, { preview: true })}
                                                     alt={post.title}
                                                     className={`w-12 h-12 min-w-12 aspect-square rounded object-cover ${getBannerAlignmentClass(post.bannerAlignment)} mx-auto border border-gray-200`}
                                                 />
@@ -193,7 +193,7 @@ function PostList({ posts, onDeleted, setIsLoading }: PostListProps) {
                                 <div className="flex items-start gap-3">
                                     {post.image?.key ? (
                                         <img
-                                            src={`${API_URL}/images/${post.image.key}?preview`}
+                                            src={getImageUrl(post.image.key, { preview: true })}
                                             alt={post.title}
                                             className={`w-14 h-14 min-w-14 aspect-square rounded object-cover ${getBannerAlignmentClass(post.bannerAlignment)} shrink-0 border border-gray-200`}
                                         />

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
 import { ArrowRightIcon } from "@phosphor-icons/react"
-import { API_URL } from "@/config/env"
+import { getImageUrl } from "@/config/env"
 import type { Image } from "@hartat/types/images"
 
 interface RecentImagesCardProps {
@@ -27,7 +27,7 @@ function RecentImagesCard({ images }: RecentImagesCardProps) {
             ) : (
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 p-4">
                     {images.map((image) => {
-                        const imageUrl = `${API_URL}/admin/images/${image.key}`
+                        const imageUrl = getImageUrl(image.key)
                         return (
                             <a
                                 key={image.id}
@@ -39,7 +39,7 @@ function RecentImagesCard({ images }: RecentImagesCardProps) {
                             >
                                 <div className="rounded-md overflow-hidden border border-gray-200 bg-gray-100 group-hover:border-blue-400 transition-colors">
                                     <img
-                                        src={`${imageUrl}?preview`}
+                                        src={getImageUrl(image.key, { preview: true })}
                                         alt={image.name}
                                         className="w-full aspect-square object-cover block"
                                     />

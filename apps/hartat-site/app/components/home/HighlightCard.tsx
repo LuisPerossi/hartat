@@ -9,12 +9,12 @@ import {
 
 interface HighlightCardProps {
   post: Post;
-  apiUrl: string;
+  mediaUrl: string;
 }
 
-export function HighlightCard({ post, apiUrl }: HighlightCardProps) {
+export function HighlightCard({ post, mediaUrl }: HighlightCardProps) {
   const imageUrl =
-    getImageUrl(apiUrl, post.image?.key, { preview: true }) ??
+    getImageUrl(mediaUrl, post.image?.key, { preview: true }) ??
     DEFAULT_FALLBACK_IMAGE;
   const summary = post.excerpt?.trim() || stripHtml(post.content);
 

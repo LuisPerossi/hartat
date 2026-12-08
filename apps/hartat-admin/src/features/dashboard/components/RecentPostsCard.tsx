@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
 import { ArrowRightIcon, EyeIcon, ImageIcon, PencilIcon, StarIcon } from "@phosphor-icons/react"
-import { API_URL } from "@/config/env"
+import { getImageUrl } from "@/config/env"
 import CategoryBadge from "@/components/CategoryBadge"
 import type { Post } from "@hartat/types/posts"
 import { formatDateTime, getBannerAlignmentClass } from "@/features/post-manager/utils/format"
@@ -41,7 +41,7 @@ function RecentPostsCard({ posts }: RecentPostsCardProps) {
                         >
                             {post.image?.key ? (
                                 <img
-                                    src={`${API_URL}/images/${post.image.key}?preview`}
+                                    src={getImageUrl(post.image.key, { preview: true })}
                                     alt={post.title}
                                     className={`w-11 h-11 min-w-11 aspect-square rounded object-cover ${getBannerAlignmentClass(post.bannerAlignment)} border border-gray-200 shrink-0`}
                                 />

@@ -7,6 +7,7 @@ import path from 'path'
 interface WranglerVars {
   API_URL?: string
   PUBLIC_API_URL?: string
+  MEDIA_URL?: string
 }
 
 // Strips // and /* */ comments from JSONC without corrupting URLs inside strings
@@ -66,6 +67,7 @@ function readWranglerVars(): WranglerVars {
 const wranglerVars = readWranglerVars()
 const apiUrl = (process.env.API_URL ?? wranglerVars.API_URL ?? '/api').replace(/\/+$/, '')
 const publicApiUrl = (process.env.PUBLIC_API_URL ?? wranglerVars.PUBLIC_API_URL ?? 'http://127.0.0.1:8787').replace(/\/+$/, '')
+const mediaUrl = (process.env.MEDIA_URL ?? wranglerVars.MEDIA_URL ?? 'https://media.hartat.com.br').replace(/\/+$/, '')
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -76,6 +78,7 @@ export default defineConfig({
   define: {
     __API_URL__: JSON.stringify(apiUrl),
     __PUBLIC_API_URL__: JSON.stringify(publicApiUrl),
+    __MEDIA_URL__: JSON.stringify(mediaUrl),
   },
   server: {
     proxy: {

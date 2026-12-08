@@ -1,5 +1,12 @@
 export const API_URL: string = __API_URL__
 export const PUBLIC_API_URL: string = __PUBLIC_API_URL__
+export const MEDIA_URL: string = __MEDIA_URL__
 
 if (!API_URL) { throw new Error('API_URL variable not configured in wrangler.jsonc') }
 if (!PUBLIC_API_URL) { throw new Error('PUBLIC_API_URL variable not configured in wrangler.jsonc') }
+if (!MEDIA_URL) { throw new Error('MEDIA_URL variable not configured in wrangler.jsonc') }
+
+export function getImageUrl(key: string, options?: { preview?: boolean }): string {
+    const objectKey = options?.preview ? `${key}_thumbnail` : key
+    return `${MEDIA_URL}/${encodeURIComponent(objectKey)}`
+}
