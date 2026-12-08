@@ -4,6 +4,7 @@ import { getImageUrl } from "@/config/env"
 import CategoryBadge from "@/components/CategoryBadge"
 import type { Post } from "@hartat/types/posts"
 import { formatDateTime, getBannerAlignmentClass } from "@/features/post-manager/utils/format"
+import CopyPostUrlButton from "@/features/post-manager/components/CopyPostUrlButton"
 
 interface RecentPostsCardProps {
     posts: Post[]
@@ -90,6 +91,7 @@ function RecentPostsCard({ posts }: RecentPostsCardProps) {
                                 >
                                     <EyeIcon className="text-base" />
                                 </Link>
+                                <CopyPostUrlButton slug={post.slug} iconClassName="text-base" />
                                 <Link
                                     to={`/posts/edit/${post.id}`}
                                     title="Editar postagem"

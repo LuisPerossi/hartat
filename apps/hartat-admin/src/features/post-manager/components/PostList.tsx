@@ -5,6 +5,7 @@ import type { Post } from "@hartat/types/posts"
 import { deletePost, updatePost } from "../utils/posts"
 import { formatDateTime, getBannerAlignmentClass, isPostModified } from "../utils/format"
 import CategoryBadge from "@/components/CategoryBadge"
+import CopyPostUrlButton from "./CopyPostUrlButton"
 
 interface PostListProps {
     posts: Post[]
@@ -152,6 +153,8 @@ function PostList({ posts, onDeleted, setIsLoading }: PostListProps) {
                                                     <EyeIcon className="text-lg" />
                                                 </Link>
 
+                                                <CopyPostUrlButton slug={post.slug} />
+
                                                 <Link
                                                     to={`/posts/edit/${post.id}`}
                                                     title="Editar postagem"
@@ -254,6 +257,8 @@ function PostList({ posts, onDeleted, setIsLoading }: PostListProps) {
                                         >
                                             <EyeIcon className="text-lg" />
                                         </Link>
+
+                                        <CopyPostUrlButton slug={post.slug} />
 
                                         <Link
                                             to={`/posts/edit/${post.id}`}
