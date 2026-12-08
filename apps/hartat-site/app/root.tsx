@@ -12,7 +12,10 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [
+  { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+  { rel: "icon", type: "image/png", href: "/favicon-96x96.png", sizes: "96x96" },
   { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+  { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
 ];
 
 const WEBSITE_JSON_LD = {
