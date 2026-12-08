@@ -8,7 +8,7 @@ const HIGHLIGHTS: readonly {
   label: string;
   badge?: { src: string; alt: string };
 }[] = [
-  { value: "+2.000", label: "peças no acervo privado" },
+  { value: "+3.000", label: "peças no acervo privado" },
   { value: "60", label: "etnias brasileiras e culturas latino-americanas" },
   {
     value: "MinC 2024",
@@ -54,7 +54,7 @@ export function meta({}: Route.MetaArgs) {
     {
       property: "og:description",
       content:
-        "Lugar de memória, arte e encontro. Mais de duas mil peças de 60 etnias brasileiras e culturas da América Latina.",
+        "Lugar de memória, arte e encontro. Mais de três mil peças de 60 etnias brasileiras e culturas da América Latina.",
     },
   ];
 }
@@ -133,7 +133,7 @@ export default function Sobre() {
             divulgação, manutenção e preservação das culturas indígenas
             latino-americanas. Localizado em Caraguatatuba, São Paulo, o local
             possui uma estrutura em formato de maloca que abriga um acervo
-            privado com cerca de 2.000 peças. A coleção reúne obras originais e
+            privado com mais de 3.000 peças. A coleção reúne obras originais e
             réplicas arqueológicas de 60 etnias brasileiras e de culturas de
             povos do Peru, Equador, Costa Rica, Colômbia e México. O espaço
             democratiza o acesso à cultura por meio de exposições — com

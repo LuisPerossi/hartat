@@ -37,7 +37,7 @@ const HOSTED_GROUPS = [
   },
 ] as const;
 
-export function meta({}: Route.MetaArgs) {
+export function meta({ }: Route.MetaArgs) {
   return [
     { title: "Espaço Hartãt — Acervo Indígena" },
     {
@@ -187,7 +187,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
                 <p className="mt-6 text-base leading-relaxed text-black">
                   O Espaço Hartãt conta com um acervo indígena privado com mais
-                  de duas mil peças de 60 etnias brasileiras e outras culturas
+                  de três mil peças de 60 etnias brasileiras e outras culturas
                   da América Latina, como Peru, Equador, Costa Rica, Colômbia e
                   México. O acervo inclui tanto obras originais, quanto réplicas
                   criadas por ceramistas com base em estudos arqueológicos das
