@@ -3,11 +3,22 @@ import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank"
 import { ImageIcon } from "@phosphor-icons/react/dist/ssr/Image";
 import type { Route } from "./+types/sobre";
 
-const HIGHLIGHTS = [
+const HIGHLIGHTS: readonly {
+  value: string;
+  label: string;
+  badge?: { src: string; alt: string };
+}[] = [
   { value: "+2.000", label: "peças no acervo privado" },
   { value: "60", label: "etnias brasileiras e culturas latino-americanas" },
-  { value: "MinC 2024", label: "certificado oficial como Ponto de Cultura" },
-] as const;
+  {
+    value: "MinC 2024",
+    label: "certificado oficial como Ponto de Cultura",
+    badge: {
+      src: "/images/sobre/ponto-de-cultura.png",
+      alt: "Selo Ponto de Cultura — Certificado pelo Ministério da Cultura",
+    },
+  },
+];
 
 const FOUNDERS = [
   {
@@ -81,12 +92,29 @@ export default function Sobre() {
             {HIGHLIGHTS.map((item) => (
               <div
                 key={item.value}
-                className="rounded-2xl border border-[#E8D5BF] bg-[#FAF0E4] px-6 py-5 text-center shadow-xs"
+                className={[
+                  "flex rounded-2xl border border-[#E8D5BF] bg-[#FAF0E4] px-6 py-5 shadow-xs",
+                  item.badge
+                    ? "items-center justify-center gap-4 text-left"
+                    : "flex-col items-center justify-center text-center",
+                ].join(" ")}
               >
-                <p className="font-serif text-2xl font-bold text-ink sm:text-3xl">
-                  {item.value}
-                </p>
-                <p className="mt-1 text-sm text-secondary">{item.label}</p>
+                {item.badge && (
+                  <img
+                    src={item.badge.src}
+                    alt={item.badge.alt}
+                    width={80}
+                    height={80}
+                    loading="lazy"
+                    className="h-16 w-16 shrink-0 object-contain sm:h-20 sm:w-20"
+                  />
+                )}
+                <div>
+                  <p className="font-serif text-2xl font-bold text-ink sm:text-3xl">
+                    {item.value}
+                  </p>
+                  <p className="mt-1 text-sm text-secondary">{item.label}</p>
+                </div>
               </div>
             ))}
           </div>

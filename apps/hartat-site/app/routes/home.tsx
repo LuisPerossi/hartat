@@ -26,13 +26,13 @@ const HOSTED_GROUPS = [
   {
     name: "Grupo Caraguatatubense de Estudos de Questões Indígenas",
     category: "GCE-TG",
-    logo: "/logos/GCE.svg",
-    circularBackdrop: true,
+    logo: "/logos/GCE.png",
+    circularBackdrop: false,
   },
   {
     name: "Grupo Tradições e Saberes Artesanais",
     category: "TSA",
-    logo: "/logos/TSA.svg",
+    logo: "/logos/TSA.png",
     circularBackdrop: false,
   },
 ] as const;
