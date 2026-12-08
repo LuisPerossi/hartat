@@ -25,9 +25,23 @@ export function createApiClient(baseUrl: string, apiService?: Fetcher) {
       },
     };
 
-    const res = apiService
-      ? await apiService.fetch(`https://hartat-api.internal${path}`, requestInit)
-      : await fetch(`${normalizedBase}${path}`, requestInit);
+    let res: Response;
+    if (apiService) {
+      try {
+        res = await apiService.fetch(
+          `https://hartat-api.internal${path}`,
+          requestInit,
+        );
+        if (import.meta.env.DEV && res.status === 503) {
+          res = await fetch(`${normalizedBase}${path}`, requestInit);
+        }
+      } catch {
+        if (!import.meta.env.DEV) throw new ApiError(502, "API service unavailable");
+        res = await fetch(`${normalizedBase}${path}`, requestInit);
+      }
+    } else {
+      res = await fetch(`${normalizedBase}${path}`, requestInit);
+    }
 
     if (!res.ok) {
       let message = res.statusText;

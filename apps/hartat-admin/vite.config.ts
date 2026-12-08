@@ -66,32 +66,39 @@ function readWranglerVars(): WranglerVars {
 
 const wranglerVars = readWranglerVars()
 const apiUrl = (process.env.API_URL ?? wranglerVars.API_URL ?? '/api').replace(/\/+$/, '')
-const publicApiUrl = (process.env.PUBLIC_API_URL ?? wranglerVars.PUBLIC_API_URL ?? 'http://127.0.0.1:8787').replace(/\/+$/, '')
 const mediaUrl = (process.env.MEDIA_URL ?? wranglerVars.MEDIA_URL ?? 'https://media.hartat.com.br').replace(/\/+$/, '')
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss()
-  ],
-  define: {
-    __API_URL__: JSON.stringify(apiUrl),
-    __PUBLIC_API_URL__: JSON.stringify(publicApiUrl),
-    __MEDIA_URL__: JSON.stringify(mediaUrl),
-  },
-  server: {
-    proxy: {
-      '/api': {
-        target: publicApiUrl,
-        changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/api(?=\/|$)/, ''),
+export default defineConfig(({ command }) => {
+  const publicApiUrl = (
+    process.env.PUBLIC_API_URL ??
+    (command === 'serve' ? 'http://127.0.0.1:8787' : wranglerVars.PUBLIC_API_URL) ??
+    'http://127.0.0.1:8787'
+  ).replace(/\/+$/, '')
+
+  return {
+    plugins: [
+      react(),
+      tailwindcss()
+    ],
+    define: {
+      __API_URL__: JSON.stringify(apiUrl),
+      __PUBLIC_API_URL__: JSON.stringify(publicApiUrl),
+      __MEDIA_URL__: JSON.stringify(mediaUrl),
+    },
+    server: {
+      proxy: {
+        '/api': {
+          target: publicApiUrl,
+          changeOrigin: true,
+          rewrite: (p) => p.replace(/^\/api(?=\/|$)/, ''),
+        },
       },
     },
-  },
-  resolve: {
-    alias: {
-      '@': path.resolve(import.meta.dirname, './src')
+    resolve: {
+      alias: {
+        '@': path.resolve(import.meta.dirname, './src')
+      }
     }
   }
 })
