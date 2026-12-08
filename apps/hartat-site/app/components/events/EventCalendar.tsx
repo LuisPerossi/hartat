@@ -199,10 +199,10 @@ export function EventCalendar({
           } else if (hasRegular && hasAgenda) {
             dayStyle =
               "bg-amber-100 font-semibold text-amber-950 ring-1 ring-amber-300 hover:bg-amber-200/80";
-          } else if (hasRegular) {
+          } else if (hasAgenda) {
             dayStyle =
               "bg-amber-100 font-semibold text-amber-900 ring-1 ring-amber-300 hover:bg-amber-200/80";
-          } else if (hasAgenda) {
+          } else if (hasRegular) {
             dayStyle =
               "bg-slate-200/80 font-semibold text-slate-800 ring-1 ring-slate-300 hover:bg-slate-200";
           } else {
@@ -239,12 +239,12 @@ export function EventCalendar({
                 >
                   {hasRegular && (
                     <span
-                      className={`h-1.5 w-1.5 rounded-full ${isSelected ? "bg-amber-300" : "bg-amber-500"}`}
+                      className={`h-1.5 w-1.5 rounded-full ${isSelected ? "bg-slate-300" : "bg-slate-500"}`}
                     />
                   )}
                   {hasAgenda && (
                     <span
-                      className={`h-1.5 w-1.5 rounded-full ${isSelected ? "bg-slate-300" : "bg-slate-500"}`}
+                      className={`h-1.5 w-1.5 rounded-full ${isSelected ? "bg-amber-300" : "bg-amber-500"}`}
                     />
                   )}
                 </span>
@@ -258,12 +258,12 @@ export function EventCalendar({
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8D5BF] pt-3 text-xs text-secondary">
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-            <span>Regular</span>
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-500" />
+            <span>Regulares</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-500" />
-            <span>Agenda</span>
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+            <span>Diários</span>
           </span>
         </div>
 
