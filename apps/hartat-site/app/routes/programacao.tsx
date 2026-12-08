@@ -145,12 +145,12 @@ export default function Programacao({ loaderData }: Route.ComponentProps) {
   return (
     <div className="mx-auto max-w-7xl px-6 py-8 lg:px-10 lg:py-12">
       {/* Page Header + Calendar Popover Trigger */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="relative flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-serif text-3xl font-bold text-ink lg:text-4xl">
           Programação
         </h1>
 
-        <div ref={popoverRef} className="relative flex items-center gap-2">
+        <div ref={popoverRef} className="flex items-center gap-2 sm:relative">
           {selectedDate && (
             <button
               type="button"
@@ -183,7 +183,7 @@ export default function Programacao({ loaderData }: Route.ComponentProps) {
           </button>
 
           {calendarOpen && (
-            <div className="absolute top-full right-0 z-30 mt-2 w-[320px] sm:w-85">
+            <div className="absolute top-full left-0 right-0 z-30 mx-auto mt-2 w-full max-w-85 sm:left-auto sm:right-0 sm:mx-0 sm:w-85">
               <EventCalendar
                 viewYear={viewYear}
                 viewMonth={viewMonth}
