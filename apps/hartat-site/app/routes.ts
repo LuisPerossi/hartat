@@ -13,5 +13,6 @@ export default [
     route("postagens", "routes/postagens.tsx"),
     route("postagens/:slug", "routes/postagem.tsx"),
     route("programacao", "routes/programacao.tsx"),
+    route("desenvolvedores", "routes/desenvolvedores.tsx"),
   ]),
 ] satisfies RouteConfig;
