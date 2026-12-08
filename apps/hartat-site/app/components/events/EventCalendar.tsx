@@ -14,8 +14,8 @@ interface EventCalendarProps {
   viewMonth: number;
   selectedDate: string | null;
   todayKey: string;
-  specialEvents: Event[];
   regularEvents: Event[];
+  agendaEvents: Event[];
   onChangeMonth: (year: number, month: number) => void;
   onSelectDate: (dateKey: string | null) => void;
   onJumpToday: () => void;
@@ -75,8 +75,8 @@ export function EventCalendar({
   viewMonth,
   selectedDate,
   todayKey,
-  specialEvents,
   regularEvents,
+  agendaEvents,
   onChangeMonth,
   onSelectDate,
   onJumpToday,
@@ -184,10 +184,10 @@ export function EventCalendar({
         {cells.map((cell) => {
           const isSelected = selectedDate === cell.dateKey;
           const isToday = cell.dateKey === todayKey;
-          const hasSpecial = specialEvents.some((ev) =>
+          const hasRegular = regularEvents.some((ev) =>
             eventOccursOnDate(ev, cell.dateKey),
           );
-          const hasRegular = regularEvents.some((ev) =>
+          const hasAgenda = agendaEvents.some((ev) =>
             eventOccursOnDate(ev, cell.dateKey),
           );
 
@@ -196,13 +196,13 @@ export function EventCalendar({
             dayStyle = "bg-secondary font-bold text-white shadow-sm";
           } else if (!cell.inCurrentMonth) {
             dayStyle = "text-black/30 hover:bg-black/5";
-          } else if (hasSpecial && hasRegular) {
+          } else if (hasRegular && hasAgenda) {
             dayStyle =
               "bg-amber-100 font-semibold text-amber-950 ring-1 ring-amber-300 hover:bg-amber-200/80";
-          } else if (hasSpecial) {
+          } else if (hasRegular) {
             dayStyle =
               "bg-amber-100 font-semibold text-amber-900 ring-1 ring-amber-300 hover:bg-amber-200/80";
-          } else if (hasRegular) {
+          } else if (hasAgenda) {
             dayStyle =
               "bg-slate-200/80 font-semibold text-slate-800 ring-1 ring-slate-300 hover:bg-slate-200";
           } else {
@@ -232,17 +232,17 @@ export function EventCalendar({
               ].join(" ")}
             >
               <span>{cell.day}</span>
-              {(hasSpecial || hasRegular) && (
+              {(hasRegular || hasAgenda) && (
                 <span
                   aria-hidden="true"
                   className="mt-0.5 flex items-center gap-0.5"
                 >
-                  {hasSpecial && (
+                  {hasRegular && (
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${isSelected ? "bg-amber-300" : "bg-amber-500"}`}
                     />
                   )}
-                  {hasRegular && (
+                  {hasAgenda && (
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${isSelected ? "bg-slate-300" : "bg-slate-500"}`}
                     />
@@ -259,11 +259,11 @@ export function EventCalendar({
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-            <span>Especial</span>
+            <span>Regular</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-slate-500" />
-            <span>Regular</span>
+            <span>Agenda</span>
           </span>
         </div>
 

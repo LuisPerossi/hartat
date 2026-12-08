@@ -14,7 +14,7 @@ interface EventCardProps {
   event: Event;
   mediaUrl: string;
   todayKey: string;
-  variant?: "special" | "regular";
+  variant?: "featured" | "agenda";
 }
 
 const STATUS_BADGE = {
@@ -36,7 +36,7 @@ export function EventCard({
   event,
   mediaUrl,
   todayKey,
-  variant = "regular",
+  variant = "agenda",
 }: EventCardProps) {
   const imageUrl =
     getImageUrl(mediaUrl, event.image?.key, { preview: true }) ??
@@ -45,7 +45,7 @@ export function EventCard({
   const status = getEventVisualStatus(event, todayKey);
   const badge = STATUS_BADGE[status];
 
-  if (variant === "special") {
+  if (variant === "featured") {
     return (
       <article className="grid grid-cols-1 overflow-hidden rounded-3xl border border-[#E8D5BF] bg-[#FAF0E4] shadow-sm transition-shadow hover:shadow-md lg:grid-cols-12">
         {/* Feature Image */}
@@ -111,7 +111,7 @@ export function EventCard({
     );
   }
 
-  // Regular Event — Editorial Agenda / Timeline Row
+  // Agenda Event — Editorial Agenda / Timeline Row
   const tile = getDateTileParts(event.dateStart);
   const isMultiDay = isoToDateKey(event.dateStart) !== isoToDateKey(event.dateEnd);
 

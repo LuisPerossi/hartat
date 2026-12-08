@@ -24,13 +24,13 @@ export function meta({}: Route.MetaArgs) {
     {
       name: "description",
       content:
-        "Confira as exposições, eventos especiais e a agenda regular do Espaço Hartãt em Caraguatatuba.",
+        "Confira as exposições, eventos regulares e a agenda do Espaço Hartãt em Caraguatatuba.",
     },
     { property: "og:title", content: "Programação — Espaço Hartãt" },
     {
       property: "og:description",
       content:
-        "Exposições, eventos especiais e agenda regular do Espaço Hartãt.",
+        "Exposições, eventos regulares e agenda do Espaço Hartãt.",
     },
   ];
 }
@@ -41,19 +41,11 @@ export async function loader({ context }: Route.LoaderArgs) {
   const mediaUrl = env.MEDIA_URL;
   const todayKey = isoToDateKey(new Date().toISOString());
 
-  let specialEvents: Event[] = [];
   let regularEvents: Event[] = [];
+  let agendaEvents: Event[] = [];
 
   try {
-    const [specialRes, regularRes] = await Promise.all([
-      api.getEvents(
-        new URLSearchParams({
-          type: "special",
-          limit: "100",
-          sort: "dateStart",
-          order: "asc",
-        }),
-      ),
+    const [regularRes, agendaRes] = await Promise.all([
       api.getEvents(
         new URLSearchParams({
           type: "regular",
@@ -62,19 +54,27 @@ export async function loader({ context }: Route.LoaderArgs) {
           order: "asc",
         }),
       ),
+      api.getEvents(
+        new URLSearchParams({
+          type: "special",
+          limit: "100",
+          sort: "dateStart",
+          order: "asc",
+        }),
+      ),
     ]);
 
-    specialEvents = specialRes.data?.events ?? [];
     regularEvents = regularRes.data?.events ?? [];
+    agendaEvents = agendaRes.data?.events ?? [];
   } catch (error) {
     console.error("Failed to fetch events:", error);
   }
 
-  return { specialEvents, regularEvents, todayKey, mediaUrl };
+  return { regularEvents, agendaEvents, todayKey, mediaUrl };
 }
 
 export default function Programacao({ loaderData }: Route.ComponentProps) {
-  const { specialEvents, regularEvents, todayKey, mediaUrl } = loaderData;
+  const { regularEvents, agendaEvents, todayKey, mediaUrl } = loaderData;
   const initial = parseDateKey(todayKey);
 
   const [viewYear, setViewYear] = useState(initial.year);
@@ -106,30 +106,30 @@ export default function Programacao({ loaderData }: Route.ComponentProps) {
     };
   }, [calendarOpen]);
 
-  const visibleSpecial = useMemo(() => {
-    if (selectedDate) {
-      return specialEvents.filter((ev) => eventOccursOnDate(ev, selectedDate));
-    }
-    return specialEvents.filter((ev) => isEventActiveOrUpcoming(ev, todayKey));
-  }, [specialEvents, selectedDate, todayKey]);
-
   const visibleRegular = useMemo(() => {
     if (selectedDate) {
       return regularEvents.filter((ev) => eventOccursOnDate(ev, selectedDate));
     }
+    return regularEvents.filter((ev) => isEventActiveOrUpcoming(ev, todayKey));
+  }, [regularEvents, selectedDate, todayKey]);
+
+  const visibleAgenda = useMemo(() => {
+    if (selectedDate) {
+      return agendaEvents.filter((ev) => eventOccursOnDate(ev, selectedDate));
+    }
     if (agendaFilter === "ongoing") {
-      return regularEvents.filter(
+      return agendaEvents.filter(
         (ev) => getEventVisualStatus(ev, todayKey) === "ongoing",
       );
     }
     if (agendaFilter === "all") {
-      return [...regularEvents].sort(
+      return [...agendaEvents].sort(
         (a, b) =>
           new Date(b.dateStart).getTime() - new Date(a.dateStart).getTime(),
       );
     }
-    return regularEvents.filter((ev) => isEventActiveOrUpcoming(ev, todayKey));
-  }, [regularEvents, selectedDate, agendaFilter, todayKey]);
+    return agendaEvents.filter((ev) => isEventActiveOrUpcoming(ev, todayKey));
+  }, [agendaEvents, selectedDate, agendaFilter, todayKey]);
 
   const handleSelectDate = (dateKey: string | null) => {
     setSelectedDate(dateKey);
@@ -189,8 +189,8 @@ export default function Programacao({ loaderData }: Route.ComponentProps) {
                 viewMonth={viewMonth}
                 selectedDate={selectedDate}
                 todayKey={todayKey}
-                specialEvents={specialEvents}
                 regularEvents={regularEvents}
+                agendaEvents={agendaEvents}
                 onChangeMonth={(y, m) => {
                   setViewYear(y);
                   setViewMonth(m);
@@ -203,30 +203,30 @@ export default function Programacao({ loaderData }: Route.ComponentProps) {
         </div>
       </div>
 
-      {/* Pinned Special Events ("Em Cartaz") */}
-      {(visibleSpecial.length > 0 || selectedDate) && (
-        <section aria-labelledby="heading-especiais" className="mt-10">
+      {/* Pinned Regular Events ("Em Cartaz") */}
+      {(visibleRegular.length > 0 || selectedDate) && (
+        <section aria-labelledby="heading-regulares" className="mt-10">
           <h2
-            id="heading-especiais"
+            id="heading-regulares"
             className="font-serif text-2xl font-bold text-ink lg:text-3xl"
           >
-            Eventos Especiais
+            Eventos Regulares
           </h2>
 
           <div className="mt-5 space-y-6">
-            {visibleSpecial.length > 0 ? (
-              visibleSpecial.map((event) => (
+            {visibleRegular.length > 0 ? (
+              visibleRegular.map((event) => (
                 <EventCard
                   key={event.id}
                   event={event}
                   mediaUrl={mediaUrl}
                   todayKey={todayKey}
-                  variant="special"
+                  variant="featured"
                 />
               ))
             ) : (
               <p className="rounded-2xl border border-primary/20 bg-[#F4E1CD]/50 px-6 py-8 text-sm text-secondary">
-                Nenhum evento especial em{" "}
+                Nenhum evento regular em{" "}
                 {selectedDate ? formatDateKeyShort(selectedDate) : "destaque"}.
               </p>
             )}
@@ -234,7 +234,7 @@ export default function Programacao({ loaderData }: Route.ComponentProps) {
         </section>
       )}
 
-      {/* Regular Events Agenda */}
+      {/* Daily Events Agenda */}
       <section aria-labelledby="heading-agenda" className="mt-12 lg:mt-14">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2
@@ -281,21 +281,21 @@ export default function Programacao({ loaderData }: Route.ComponentProps) {
         </div>
 
         <div className="mt-6 space-y-4">
-          {visibleRegular.length > 0 ? (
-            visibleRegular.map((event) => (
+          {visibleAgenda.length > 0 ? (
+            visibleAgenda.map((event) => (
               <EventCard
                 key={event.id}
                 event={event}
                 mediaUrl={mediaUrl}
                 todayKey={todayKey}
-                variant="regular"
+                variant="agenda"
               />
             ))
           ) : (
             <div className="rounded-3xl border border-primary/20 bg-[#F4E1CD]/60 px-6 py-12 text-center">
               <p className="font-serif text-lg font-bold text-ink">
                 {selectedDate
-                  ? `Nenhum evento regular em ${formatDateKeyShort(selectedDate)}`
+                  ? `Nenhum evento na agenda em ${formatDateKeyShort(selectedDate)}`
                   : "Nenhum evento encontrado neste filtro"}
               </p>
               <p className="mt-1 text-sm text-secondary">

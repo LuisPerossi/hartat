@@ -71,7 +71,7 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
     )
 
     const isDirty = useMemo(() => {
-        const effectiveDateEnd = type === "regular" ? dateStart : dateEnd
+        const effectiveDateEnd = type === "special" ? dateStart : dateEnd
         return (
             title !== initialSnapshot.title ||
             description !== initialSnapshot.description ||
@@ -133,7 +133,7 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
     const handleTypeChange = (nextType: EventType) => {
         setType(nextType)
         setDateError(null)
-        if (nextType === "regular") {
+        if (nextType === "special") {
             setDateEnd(dateStart)
         } else if (!dateEnd && dateStart) {
             setDateEnd(dateStart)
@@ -143,7 +143,7 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
     const handleDateStartChange = (value: string) => {
         setDateStart(value)
         setDateError(null)
-        if (type === "regular" || !dateEnd || value > dateEnd) {
+        if (type === "special" || !dateEnd || value > dateEnd) {
             setDateEnd(value)
         }
     }
@@ -171,11 +171,11 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
             return window.alert("O nome do evento não pode ter mais de 100 caracteres.")
         }
 
-        const effectiveEndDate = type === "regular" ? dateStart : dateEnd
+        const effectiveEndDate = type === "special" ? dateStart : dateEnd
 
         if (!dateStart || !effectiveEndDate) {
             setDateError(
-                type === "regular"
+                type === "special"
                     ? "Informe a data do evento."
                     : "Informe as datas de início e término do evento."
             )
@@ -354,7 +354,7 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
                                     Evento Regular
                                 </span>
                                 <span className="text-xs text-gray-500">
-                                    Acontece em um único dia, com horário opcional.
+                                    Pode durar vários dias ou meses (ex: exposições, temporadas).
                                 </span>
                             </div>
                         </button>
@@ -378,7 +378,7 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
                                     Evento Especial
                                 </span>
                                 <span className="text-xs text-gray-500">
-                                    Pode durar vários dias ou meses (ex: exposições, temporadas).
+                                    Acontece em um único dia, com horário opcional.
                                 </span>
                             </div>
                         </button>
@@ -409,7 +409,7 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
 
                 {/* Dates & Optional Times */}
                 <div className="flex flex-col gap-3">
-                    {type === "regular" ? (
+                    {type === "special" ? (
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div className="flex flex-col gap-1.5">
                                 <label htmlFor="event-date-start" className="text-sm font-semibold text-gray-700">

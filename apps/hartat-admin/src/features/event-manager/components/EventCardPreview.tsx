@@ -30,7 +30,7 @@ function EventCardPreview({
 }: EventCardPreviewProps) {
     const trimmedDescription = description.trim()
     const trimmedUrl = url.trim()
-    const effectiveEndDate = type === "regular" ? dateStart : dateEnd
+    const effectiveEndDate = type === "special" ? dateStart : dateEnd
 
     return (
         <div className="flex flex-col sm:flex-row rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden w-full max-w-2xl mx-auto">
@@ -75,7 +75,7 @@ function EventCardPreview({
                             <span className="font-semibold text-gray-900">Data: </span>
                             {dateStart || effectiveEndDate
                                 ? formatEventScheduleFromInputs(dateStart, effectiveEndDate, timeStart, timeEnd)
-                                : type === "special"
+                                : type === "regular"
                                   ? "DD/MM/AAAA - DD/MM/AAAA"
                                   : "DD/MM/AAAA"}
                         </p>
