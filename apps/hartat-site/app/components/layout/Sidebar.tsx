@@ -331,7 +331,9 @@ export function Sidebar() {
           </button>
         </div>
 
-        {!menuOpen && <HorizontalPatternStrip />}
+        <div className={menuOpen ? "invisible" : undefined} aria-hidden={menuOpen}>
+          <HorizontalPatternStrip />
+        </div>
 
         {menuOpen && (
           <div
