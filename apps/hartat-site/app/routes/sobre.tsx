@@ -24,6 +24,13 @@ const FOUNDERS = [
   },
 ] as const;
 
+export function headers() {
+  return {
+    "Cache-Control":
+      "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800",
+  };
+}
+
 export function meta({}: Route.MetaArgs) {
   return [
     { title: "Sobre — Espaço Hartãt" },

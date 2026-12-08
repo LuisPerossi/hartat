@@ -14,10 +14,16 @@ export class ImageRepository {
     public async upload(image: Blob, thumbnail: Blob, data: CreateImage) {
         try {
             await this.bucket.put(data.key, image, {
-                httpMetadata: { contentType: image.type || 'image/webp' }
+                httpMetadata: {
+                    contentType: image.type || 'image/webp',
+                    cacheControl: 'public, max-age=31536000, immutable',
+                }
             })
             await this.bucket.put(data.key + '_thumbnail', thumbnail, {
-                httpMetadata: { contentType: thumbnail.type || 'image/webp' }
+                httpMetadata: {
+                    contentType: thumbnail.type || 'image/webp',
+                    cacheControl: 'public, max-age=31536000, immutable',
+                }
             })
 
             const result = await this.db.prepare(`

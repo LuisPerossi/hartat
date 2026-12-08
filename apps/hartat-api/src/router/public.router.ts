@@ -7,6 +7,19 @@ import postRouter from "./public/post.public.router"
 
 const router = new Hono<HonoEnv>()
 
+router.use('*', async (c, next) => {
+    await next()
+    if (c.req.method === 'GET' && c.res.status === 200 && !c.res.headers.has('Cache-Control')) {
+        const isImage = c.req.path.includes('/images/')
+        c.res.headers.set(
+            'Cache-Control',
+            isImage
+                ? 'public, max-age=31536000, immutable'
+                : 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600'
+        )
+    }
+})
+
 router.route('/categories', categoryRouter)
 
 router.route('/events', eventRouter)
