@@ -26,7 +26,9 @@ export function meta({}: Route.MetaArgs) {
       content:
         "Confira as exposições, eventos regulares e a agenda do Espaço Hartãt em Caraguatatuba.",
     },
+    { tagName: "link", rel: "canonical", href: "https://hartat.com.br/programacao" },
     { property: "og:title", content: "Programação — Espaço Hartãt" },
+    { property: "og:url", content: "https://hartat.com.br/programacao" },
     {
       property: "og:description",
       content:

@@ -45,15 +45,75 @@ export function meta({ }: Route.MetaArgs) {
       content:
         "O maior acervo de peças indígenas de todo o Litoral Norte, em Caraguatatuba - SP.",
     },
+    { tagName: "link", rel: "canonical", href: "https://hartat.com.br/" },
     { property: "og:title", content: "Espaço Hartãt — Acervo Indígena" },
     {
       property: "og:description",
       content:
         "O maior acervo de peças indígenas de todo o Litoral Norte, em Caraguatatuba - SP.",
     },
+    { property: "og:url", content: "https://hartat.com.br/" },
+    { property: "og:image", content: "https://hartat.com.br/images/hero-banner.webp" },
     { property: "og:type", content: "website" },
   ];
 }
+
+const MUSEUM_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "Museum",
+  name: "Espaço Hartãt — Acervo Indígena",
+  alternateName: ["Espaço Hartãt", "Espaço Hartat", "Espaco Hartat", "Hartãt"],
+  description:
+    "O maior acervo de peças indígenas de todo o Litoral Norte, em Caraguatatuba - SP.",
+  url: "https://hartat.com.br/",
+  image: "https://hartat.com.br/images/hero-banner.webp",
+  logo: "https://hartat.com.br/logos/Hartat.svg",
+  telephone: "+55-12-98195-0786",
+  email: "ubuntucaragua@gmail.com",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "Rua Bartolomeu Bueno da Silva, 1231 - Martim de Sá",
+    addressLocality: "Caraguatatuba",
+    addressRegion: "SP",
+    postalCode: "11662-300",
+    addressCountry: "BR",
+  },
+  openingHoursSpecification: [
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+      ],
+      opens: "09:00",
+      closes: "12:00",
+    },
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+      ],
+      opens: "14:00",
+      closes: "17:00",
+    },
+  ],
+  sameAs: [
+    "https://www.instagram.com/espacohartat/",
+    "https://www.facebook.com/profile.php?id=61574629659741",
+    "https://www.youtube.com/@claudioluizdias8978",
+  ],
+};
 
 export async function loader({ context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
@@ -83,6 +143,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(MUSEUM_JSON_LD) }}
+      />
       {/* Static Hero Banner */}
       <section className="relative flex h-64 w-full items-center justify-center overflow-hidden sm:h-80 lg:h-100">
         <img

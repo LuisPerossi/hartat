@@ -15,14 +15,28 @@ export const links: Route.LinksFunction = () => [
   { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
 ];
 
+const WEBSITE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Espaço Hartãt",
+  alternateName: ["Espaço Hartat", "Espaco Hartat", "Hartãt", "Hartat"],
+  url: "https://hartat.com.br/",
+};
+
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta property="og:site_name" content="Espaço Hartãt" />
+        <meta property="og:locale" content="pt_BR" />
         <Meta />
         <Links />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_JSON_LD) }}
+        />
       </head>
       <body className="min-h-screen bg-bg text-ink antialiased">
         {children}

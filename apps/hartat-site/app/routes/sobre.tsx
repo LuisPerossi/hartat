@@ -50,7 +50,9 @@ export function meta({}: Route.MetaArgs) {
       content:
         "Conheça a história, o propósito e os idealizadores do Espaço Hartãt — Ponto de Cultura e acervo indígena em Caraguatatuba, SP.",
     },
+    { tagName: "link", rel: "canonical", href: "https://hartat.com.br/sobre" },
     { property: "og:title", content: "Sobre — Espaço Hartãt" },
+    { property: "og:url", content: "https://hartat.com.br/sobre" },
     {
       property: "og:description",
       content:
