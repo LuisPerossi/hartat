@@ -101,14 +101,27 @@ export function formatDateKeyLong(dateKey: string): string {
   return `${day} de ${MONTH_NAMES[month].toLowerCase()} de ${year}`;
 }
 
-function formatTime(isoString: string): string {
+function formatTime(isoString: string, isEnd = false): string {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("pt-BR", {
+
+  const parts = new Intl.DateTimeFormat("pt-BR", {
     timeZone: "America/Sao_Paulo",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(date);
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+
+  const hour = parts.find((p) => p.type === "hour")?.value ?? "";
+  const minute = parts.find((p) => p.type === "minute")?.value ?? "";
+  const second = parts.find((p) => p.type === "second")?.value ?? "";
+  const hms = `${hour}:${minute}:${second}`;
+
+  if (!isEnd && hms === "00:00:00") return "";
+  if (isEnd && hms === "23:59:59") return "";
+
+  return `${hour}:${minute}`;
 }
 
 export function getEventVisualStatus(
@@ -139,20 +152,20 @@ export function getDateTileParts(isoString: string): {
 }
 
 export function formatEventSchedule(event: Event): {
-
   dateLabel: string;
   timeLabel: string | null;
 } {
   const startKey = isoToDateKey(event.dateStart);
   const endKey = isoToDateKey(event.dateEnd);
-  const startTime = formatTime(event.dateStart);
-  const endTime = formatTime(event.dateEnd);
+  const startTime = formatTime(event.dateStart, false);
+  const endTime = formatTime(event.dateEnd, true);
+
+  const timeLabel =
+    startTime && endTime && startTime !== endTime
+      ? `${startTime} às ${endTime}`
+      : startTime || (endTime ? `até ${endTime}` : null);
 
   if (startKey === endKey) {
-    const timeLabel =
-      startTime && endTime && startTime !== endTime
-        ? `${startTime} às ${endTime}`
-        : startTime || null;
     return {
       dateLabel: formatDateKeyShort(startKey),
       timeLabel,
@@ -161,9 +174,6 @@ export function formatEventSchedule(event: Event): {
 
   return {
     dateLabel: `${formatDateKeyShort(startKey)} - ${formatDateKeyShort(endKey)}`,
-    timeLabel:
-      startTime && endTime && startTime !== endTime
-        ? `${startTime} às ${endTime}`
-        : null,
+    timeLabel,
   };
 }
