@@ -49,9 +49,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   let categories: Category[] = [];
   let posts: Post[] = [];
   let pagination: Pagination = {
-    page: pageParam,
-    limit: PAGE_LIMIT,
-    totalItems: 0,
+    currentPage: pageParam,
+    perPage: PAGE_LIMIT,
+    totalRecords: 0,
     totalPages: 1,
   };
 
@@ -126,16 +126,16 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         );
       }
 
-      const totalItems = merged.length;
-      const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_LIMIT));
+      const totalRecords = merged.length;
+      const totalPages = Math.max(1, Math.ceil(totalRecords / PAGE_LIMIT));
       const safePage = Math.min(pageParam, totalPages);
       const start = (safePage - 1) * PAGE_LIMIT;
 
       posts = merged.slice(start, start + PAGE_LIMIT);
       pagination = {
-        page: safePage,
-        limit: PAGE_LIMIT,
-        totalItems,
+        currentPage: safePage,
+        perPage: PAGE_LIMIT,
+        totalRecords,
         totalPages,
       };
     }
@@ -366,9 +366,9 @@ export default function Postagens({ loaderData }: Route.ComponentProps) {
           aria-label="Paginação"
           className="mt-12 flex items-center justify-center gap-4"
         >
-          {pagination.page > 1 ? (
+          {pagination.currentPage > 1 ? (
             <Link
-              to={buildPageUrl(pagination.page - 1)}
+              to={buildPageUrl(pagination.currentPage - 1)}
               className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-[#F4E1CD]/70 px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-[#F4E1CD]"
             >
               <CaretLeftIcon size={16} weight="bold" aria-hidden="true" />
@@ -382,12 +382,12 @@ export default function Postagens({ loaderData }: Route.ComponentProps) {
           )}
 
           <span className="text-sm font-medium text-secondary">
-            Página {pagination.page} de {pagination.totalPages}
+            Página {pagination.currentPage} de {pagination.totalPages}
           </span>
 
-          {pagination.page < pagination.totalPages ? (
+          {pagination.currentPage < pagination.totalPages ? (
             <Link
-              to={buildPageUrl(pagination.page + 1)}
+              to={buildPageUrl(pagination.currentPage + 1)}
               className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-[#F4E1CD]/70 px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-[#F4E1CD]"
             >
               <span>Próxima</span>
