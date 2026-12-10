@@ -1,4 +1,4 @@
-import { Form, Link, useSearchParams } from "react-router";
+import { Form, Link, useNavigation, useSearchParams } from "react-router";
 import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { CaretLeftIcon } from "@phosphor-icons/react/dist/ssr/CaretLeft";
 import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr/CaretRight";
@@ -17,6 +17,47 @@ import {
 } from "@/components/ui/CategoryBadge";
 
 const PAGE_LIMIT = 12;
+
+type SortKey = "date-desc" | "date-asc" | "title-asc" | "title-desc";
+
+interface SortOption {
+  value: SortKey;
+  label: string;
+  sort: "date" | "title";
+  order: "asc" | "desc";
+}
+
+const DEFAULT_SORT: SortKey = "date-desc";
+
+const SORT_OPTIONS: readonly SortOption[] = [
+  { value: "date-desc", label: "Mais recentes", sort: "date", order: "desc" },
+  { value: "date-asc", label: "Mais antigas", sort: "date", order: "asc" },
+  {
+    value: "title-asc",
+    label: "Ordem alfabética (A–Z)",
+    sort: "title",
+    order: "asc",
+  },
+  {
+    value: "title-desc",
+    label: "Ordem alfabética (Z–A)",
+    sort: "title",
+    order: "desc",
+  },
+];
+
+const SORT_OPTION_MAP = new Map<SortKey, SortOption>(
+  SORT_OPTIONS.map((opt) => [opt.value, opt]),
+);
+
+function parseSortParam(raw: string | null): SortOption {
+  if (raw === "date") return SORT_OPTION_MAP.get("date-desc")!;
+  if (raw === "title") return SORT_OPTION_MAP.get("title-asc")!;
+  if (raw && SORT_OPTION_MAP.has(raw as SortKey)) {
+    return SORT_OPTION_MAP.get(raw as SortKey)!;
+  }
+  return SORT_OPTION_MAP.get(DEFAULT_SORT)!;
+}
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -40,7 +81,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     .map((v) => v.trim())
     .filter(Boolean);
   const search = url.searchParams.get("q")?.trim() ?? "";
-  const sortParam = url.searchParams.get("ordem") === "title" ? "title" : "date";
+  const sortOption = parseSortParam(url.searchParams.get("ordem"));
   const pageParam = Math.max(
     1,
     Number.parseInt(url.searchParams.get("pagina") ?? "1", 10) || 1,
@@ -72,8 +113,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       const params = new URLSearchParams({
         page: String(pageParam),
         limit: String(PAGE_LIMIT),
-        sort: sortParam,
-        order: sortParam === "title" ? "asc" : "desc",
+        sort: sortOption.sort,
+        order: sortOption.order,
       });
 
       if (activeCategories.length === 1) {
@@ -96,8 +137,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
             categoryId: String(cat.id),
             page: "1",
             limit: "100",
-            sort: sortParam,
-            order: sortParam === "title" ? "asc" : "desc",
+            sort: sortOption.sort,
+            order: sortOption.order,
           });
           if (search) {
             params.set("search", search);
@@ -117,12 +158,16 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         }
       }
 
-      if (sortParam === "title") {
-        merged.sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
+      const direction = sortOption.order === "asc" ? 1 : -1;
+      if (sortOption.sort === "title") {
+        merged.sort(
+          (a, b) => direction * a.title.localeCompare(b.title, "pt-BR"),
+        );
       } else {
         merged.sort(
           (a, b) =>
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+            direction *
+            (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
         );
       }
 
@@ -150,7 +195,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     activeCategories,
     hasRawCategoryFilter: rawCategories.length > 0,
     search,
-    sort: sortParam,
+    sort: sortOption.value,
     mediaUrl,
   };
 }
@@ -167,24 +212,45 @@ export default function Postagens({ loaderData }: Route.ComponentProps) {
     mediaUrl,
   } = loaderData;
   const [searchParams] = useSearchParams();
+  const navigation = useNavigation();
+  const isLoadingPosts =
+    navigation.state === "loading" &&
+    navigation.location.pathname === "/postagens";
 
-  const activeCategoryIds = new Set(activeCategories.map((c) => c.id));
+  const displayedCategories = isLoadingPosts
+    ? (() => {
+        const pendingParams = new URLSearchParams(navigation.location.search);
+        const pendingKeys = new Set(
+          pendingParams
+            .getAll("categoria")
+            .flatMap((v) => v.split(","))
+            .map((v) => v.trim())
+            .filter(Boolean)
+            .map(normalizeCategoryKey),
+        );
+        return categories.filter((cat) =>
+          pendingKeys.has(normalizeCategoryKey(cat.name)),
+        );
+      })()
+    : activeCategories;
+
+  const activeCategoryIds = new Set(displayedCategories.map((c) => c.id));
 
   function buildToggleCategoryUrl(categoryName: string) {
     const next = new URLSearchParams();
     if (search) next.set("q", search);
-    if (sort !== "date") next.set("ordem", sort);
+    if (sort !== DEFAULT_SORT) next.set("ordem", sort);
 
     const targetKey = normalizeCategoryKey(categoryName);
-    const alreadySelected = activeCategories.some(
+    const alreadySelected = displayedCategories.some(
       (c) => normalizeCategoryKey(c.name) === targetKey,
     );
 
     const nextCategories = alreadySelected
-      ? activeCategories
+      ? displayedCategories
           .filter((c) => normalizeCategoryKey(c.name) !== targetKey)
           .map((c) => c.name)
-      : [...activeCategories.map((c) => c.name), categoryName];
+      : [...displayedCategories.map((c) => c.name), categoryName];
 
     for (const name of nextCategories) {
       next.append("categoria", name);
@@ -197,7 +263,7 @@ export default function Postagens({ loaderData }: Route.ComponentProps) {
   function buildClearCategoriesUrl() {
     const next = new URLSearchParams();
     if (search) next.set("q", search);
-    if (sort !== "date") next.set("ordem", sort);
+    if (sort !== DEFAULT_SORT) next.set("ordem", sort);
     const qs = next.toString();
     return qs ? `/postagens?${qs}` : "/postagens";
   }
@@ -230,7 +296,7 @@ export default function Postagens({ loaderData }: Route.ComponentProps) {
           action="/postagens"
           className="flex flex-col gap-3 sm:flex-row sm:items-center"
         >
-          {activeCategories.map((cat) => (
+          {displayedCategories.map((cat) => (
             <input
               key={cat.id}
               type="hidden"
@@ -257,14 +323,18 @@ export default function Postagens({ loaderData }: Route.ComponentProps) {
 
           <div className="relative">
             <select
+              key={sort}
               name="ordem"
               defaultValue={sort}
               aria-label="Ordenar por"
               onChange={(e) => e.currentTarget.form?.requestSubmit()}
               className="w-full cursor-pointer appearance-none rounded-full border border-primary/40 bg-white/80 py-2 pr-10 pl-4 text-sm font-medium text-ink focus:border-secondary focus:outline-none sm:w-auto"
             >
-              <option value="date">Mais recentes</option>
-              <option value="title">Ordem alfabética</option>
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
             <CaretDownIcon
               size={15}
@@ -284,7 +354,7 @@ export default function Postagens({ loaderData }: Route.ComponentProps) {
               to={buildClearCategoriesUrl()}
               className={[
                 "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
-                activeCategories.length === 0
+                displayedCategories.length === 0
                   ? "border-secondary bg-secondary text-white shadow-xs"
                   : "border-primary/40 bg-[#F4E1CD]/70 text-ink hover:bg-[#F4E1CD]",
               ].join(" ")}
@@ -333,74 +403,94 @@ export default function Postagens({ loaderData }: Route.ComponentProps) {
       )}
 
       {/* Posts Grid */}
-      {posts.length > 0 ? (
-        <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          {posts.map((post) => (
-            <PostCard key={post.id} post={post} mediaUrl={mediaUrl} />
-          ))}
-        </div>
-      ) : (
-        <div className="mt-10 rounded-3xl bg-[#F4E1CD]/60 px-6 py-14 text-center">
-          <p className="font-serif text-xl font-bold text-ink">
-            Nenhuma postagem encontrada
-          </p>
-          <p className="mt-2 text-sm text-secondary">
-            {hasFilters
-              ? "Tente ajustar os filtros ou buscar por outro termo."
-              : "Ainda não há postagens publicadas."}
-          </p>
-          {hasFilters && (
-            <Link
-              to="/postagens"
-              className="mt-5 inline-flex items-center justify-center rounded-full bg-secondary px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink"
-            >
-              Limpar filtros
-            </Link>
-          )}
-        </div>
-      )}
+      <div className="relative" aria-busy={isLoadingPosts}>
+        {isLoadingPosts && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center lg:left-64"
+          >
+            <div className="aspect-square w-14 animate-spin rounded-full border-4 border-secondary border-t-transparent" />
+            <span className="sr-only">Carregando postagens...</span>
+          </div>
+        )}
 
-      {/* Pagination */}
-      {pagination.totalPages > 1 && (
-        <nav
-          aria-label="Paginação"
-          className="mt-12 flex items-center justify-center gap-4"
+        <div
+          className={[
+            "transition-opacity duration-200",
+            isLoadingPosts ? "pointer-events-none opacity-50" : "opacity-100",
+          ].join(" ")}
         >
-          {pagination.currentPage > 1 ? (
-            <Link
-              to={buildPageUrl(pagination.currentPage - 1)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-[#F4E1CD]/70 px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-[#F4E1CD]"
-            >
-              <CaretLeftIcon size={16} weight="bold" aria-hidden="true" />
-              <span>Anterior</span>
-            </Link>
+          {posts.length > 0 ? (
+            <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              {posts.map((post) => (
+                <PostCard key={post.id} post={post} mediaUrl={mediaUrl} />
+              ))}
+            </div>
           ) : (
-            <span className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full border border-primary/20 px-4 py-2 text-sm font-medium text-secondary/50">
-              <CaretLeftIcon size={16} weight="bold" aria-hidden="true" />
-              <span>Anterior</span>
-            </span>
+            <div className="mt-10 rounded-3xl bg-[#F4E1CD]/60 px-6 py-14 text-center">
+              <p className="font-serif text-xl font-bold text-ink">
+                Nenhuma postagem encontrada
+              </p>
+              <p className="mt-2 text-sm text-secondary">
+                {hasFilters
+                  ? "Tente ajustar os filtros ou buscar por outro termo."
+                  : "Ainda não há postagens publicadas."}
+              </p>
+              {hasFilters && (
+                <Link
+                  to="/postagens"
+                  className="mt-5 inline-flex items-center justify-center rounded-full bg-secondary px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink"
+                >
+                  Limpar filtros
+                </Link>
+              )}
+            </div>
           )}
 
-          <span className="text-sm font-medium text-secondary">
-            Página {pagination.currentPage} de {pagination.totalPages}
-          </span>
-
-          {pagination.currentPage < pagination.totalPages ? (
-            <Link
-              to={buildPageUrl(pagination.currentPage + 1)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-[#F4E1CD]/70 px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-[#F4E1CD]"
+          {/* Pagination */}
+          {pagination.totalPages > 1 && (
+            <nav
+              aria-label="Paginação"
+              className="mt-12 flex items-center justify-center gap-4"
             >
-              <span>Próxima</span>
-              <CaretRightIcon size={16} weight="bold" aria-hidden="true" />
-            </Link>
-          ) : (
-            <span className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full border border-primary/20 px-4 py-2 text-sm font-medium text-secondary/50">
-              <span>Próxima</span>
-              <CaretRightIcon size={16} weight="bold" aria-hidden="true" />
-            </span>
+              {pagination.currentPage > 1 ? (
+                <Link
+                  to={buildPageUrl(pagination.currentPage - 1)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-[#F4E1CD]/70 px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-[#F4E1CD]"
+                >
+                  <CaretLeftIcon size={16} weight="bold" aria-hidden="true" />
+                  <span>Anterior</span>
+                </Link>
+              ) : (
+                <span className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full border border-primary/20 px-4 py-2 text-sm font-medium text-secondary/50">
+                  <CaretLeftIcon size={16} weight="bold" aria-hidden="true" />
+                  <span>Anterior</span>
+                </span>
+              )}
+
+              <span className="text-sm font-medium text-secondary">
+                Página {pagination.currentPage} de {pagination.totalPages}
+              </span>
+
+              {pagination.currentPage < pagination.totalPages ? (
+                <Link
+                  to={buildPageUrl(pagination.currentPage + 1)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-[#F4E1CD]/70 px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-[#F4E1CD]"
+                >
+                  <span>Próxima</span>
+                  <CaretRightIcon size={16} weight="bold" aria-hidden="true" />
+                </Link>
+              ) : (
+                <span className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full border border-primary/20 px-4 py-2 text-sm font-medium text-secondary/50">
+                  <span>Próxima</span>
+                  <CaretRightIcon size={16} weight="bold" aria-hidden="true" />
+                </span>
+              )}
+            </nav>
           )}
-        </nav>
-      )}
+        </div>
+      </div>
     </div>
   );
 }
