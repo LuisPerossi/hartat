@@ -127,6 +127,10 @@ function PostPreview({ post, isDraft = false, returnTo }: PostPreviewProps) {
 
             {/* Content Styling for rendered HTML */}
             <style>{`
+                .post-content-preview {
+                    white-space: pre-wrap;
+                    tab-size: 4;
+                }
                 .post-content-preview > * + * {
                     margin-top: 0.625rem;
                 }
@@ -188,11 +192,35 @@ function PostPreview({ post, isDraft = false, returnTo }: PostPreviewProps) {
                     padding-left: 1.5rem;
                     margin-bottom: 0.75rem;
                 }
+                .post-content-preview li[data-list="bullet"] {
+                    list-style-type: disc;
+                }
+                .post-content-preview li[data-list="ordered"] {
+                    list-style-type: decimal;
+                }
+                .post-content-preview li > .ql-ui {
+                    display: none;
+                }
+                .post-content-preview li + li {
+                    margin-top: 0.25rem;
+                }
+                .post-content-preview .ql-indent-1 {
+                    margin-left: 1.5rem;
+                }
+                .post-content-preview .ql-indent-2 {
+                    margin-left: 3rem;
+                }
+                .post-content-preview .ql-indent-3 {
+                    margin-left: 4.5rem;
+                }
+                .post-content-preview .ql-indent-4 {
+                    margin-left: 6rem;
+                }
                 .post-content-preview img {
                     max-width: 100%;
                     height: auto;
                     border-radius: 0.5rem;
-                    margin: 0.75rem 0;
+                    margin: 0.5rem 0;
                     display: inline-block;
                     box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
                 }

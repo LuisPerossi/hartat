@@ -42,6 +42,11 @@ body {
 }
 
 /* Rich text content rendered from Quill editor */
+.post-content {
+  white-space: pre-wrap;
+  tab-size: 4;
+}
+
 .post-content > * + * {
   margin-top: 0.625rem;
 }
@@ -117,16 +122,44 @@ body {
   padding-left: 1.5rem;
 }
 
+.post-content li[data-list="bullet"] {
+  list-style-type: disc;
+}
+
+.post-content li[data-list="ordered"] {
+  list-style-type: decimal;
+}
+
+.post-content li > .ql-ui {
+  display: none;
+}
+
 .post-content li + li {
   margin-top: 0.25rem;
+}
+
+.post-content .ql-indent-1 {
+  margin-left: 1.5rem;
+}
+
+.post-content .ql-indent-2 {
+  margin-left: 3rem;
+}
+
+.post-content .ql-indent-3 {
+  margin-left: 4.5rem;
+}
+
+.post-content .ql-indent-4 {
+  margin-left: 6rem;
 }
 
 .post-content img {
   max-width: 100%;
   height: auto;
-  border-radius: 1rem;
-  margin: 1.5rem auto;
-  display: block;
+  display: inline-block;
+  border-radius: 0.75rem;
+  margin: 0.5rem 0;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
