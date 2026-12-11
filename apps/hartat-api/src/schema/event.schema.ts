@@ -13,7 +13,7 @@ const dateTimeSchema = z.iso.datetime({ offset: true })
 
 export const createEventSchema = z.object({
     title: z.string().nonempty().max(100),
-    description: z.string().nullable().optional().default(''),
+    description: z.string().max(500).nullable().optional().default(''),
     type: eventTypeSchema.optional().default('regular'),
     url: z.url().nullable().optional(),
     dateStart: dateTimeSchema,
@@ -30,7 +30,7 @@ export const createEventSchema = z.object({
 
 export const updateEventSchema = z.object({
     title: z.string().nonempty().max(100).optional(),
-    description: z.string().nullable().optional(),
+    description: z.string().max(500).nullable().optional(),
     type: eventTypeSchema.optional(),
     url: z.url().nullable().optional(),
     dateStart: dateTimeSchema.optional(),

@@ -171,6 +171,11 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
             return window.alert("O nome do evento não pode ter mais de 100 caracteres.")
         }
 
+        const trimmedDescription = description.trim()
+        if (description.length > 500) {
+            return window.alert("A descrição do evento não pode ter mais de 500 caracteres.")
+        }
+
         const effectiveEndDate = type === "special" ? dateStart : dateEnd
 
         if (!dateStart || !effectiveEndDate) {
@@ -210,7 +215,7 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
         try {
             const payload = {
                 title: trimmedTitle,
-                description: description.trim(),
+                description: trimmedDescription,
                 type,
                 url: trimmedUrl || null,
                 dateStart: startIso,
@@ -561,17 +566,39 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
 
                 {/* Description (Optional) */}
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="event-description" className="text-sm font-semibold text-gray-700">
-                        Descrição <span className="text-xs font-normal text-gray-500">(opcional)</span>
-                    </label>
+                    <div className="flex justify-between items-center">
+                        <label htmlFor="event-description" className="text-sm font-semibold text-gray-700">
+                            Descrição <span className="text-xs font-normal text-gray-500">(opcional)</span>
+                        </label>
+                        <span
+                            className={`text-xs ${
+                                description.length > 500
+                                    ? "text-red-600 font-semibold"
+                                    : description.length > 450
+                                      ? "text-amber-600 font-semibold"
+                                      : "text-gray-500"
+                            }`}
+                        >
+                            {description.length}/500
+                        </span>
+                    </div>
                     <textarea
                         id="event-description"
-                        rows={3}
+                        rows={4}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         placeholder="Escreva uma breve descrição com as informações do evento..."
-                        className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-blue-500 text-gray-800 resize-y"
+                        className={`w-full px-3 py-2 rounded-md border focus:outline-none focus:ring-1 text-gray-800 resize-y ${
+                            description.length > 500
+                                ? "border-red-500 focus:ring-red-500"
+                                : "border-gray-300 focus:ring-blue-500"
+                        }`}
                     />
+                    {description.length > 500 && (
+                        <span className="text-xs text-red-600 font-medium">
+                            A descrição não pode ter mais de 500 caracteres.
+                        </span>
+                    )}
                 </div>
 
                 {/* URL (Optional) */}
@@ -600,11 +627,16 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
                 </div>
             </form>
 
-            {/* Live Card Preview (centered) */}
-            <div className="flex flex-col items-center gap-4 bg-gray-50 p-5 md:p-6 rounded-lg border border-gray-300">
-                <h2 className="text-sm font-semibold text-gray-700 text-center">
-                    Pré-visualização do cartão
-                </h2>
+            {/* Live Card Preview (matching public site layout with dashboard styling) */}
+            <div className="flex flex-col gap-4 bg-gray-50 p-5 md:p-6 rounded-lg border border-gray-300">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h2 className="text-sm font-semibold text-gray-700">
+                        Pré-visualização do cartão
+                    </h2>
+                    <span className="text-xs font-medium text-gray-500">
+                        Seção: {type === "regular" ? "Eventos Regulares" : "Agenda"}
+                    </span>
+                </div>
 
                 <EventCardPreview
                     title={title}
