@@ -208,9 +208,9 @@ function PostEditor({ initialPost, draftPost, isEditing = false }: PostEditorPro
         const returnTo = initialPost?.id ? `/posts/edit/${initialPost.id}` : "/posts/new"
 
         if (initialPost?.id) {
-            navigate(`/posts/preview/${initialPost.id}`, { state: { draft: previewData, returnTo } })
+            navigate(`/posts/preview/${initialPost.id}`, { state: { draft: previewData, returnTo, isDirty } })
         } else {
-            navigate("/posts/preview/draft", { state: { draft: previewData, returnTo } })
+            navigate("/posts/preview/draft", { state: { draft: previewData, returnTo, isDirty } })
         }
     }
 

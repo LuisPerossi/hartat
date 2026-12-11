@@ -211,7 +211,7 @@ function QuillEditor({ value, onChange, placeholder = "Escreva o conteúdo da po
                     border-bottom-right-radius: 0.5rem;
                     border-color: #d1d5db;
                     height: auto !important;
-                    min-height: 280px;
+                    min-height: clamp(280px, calc(100dvh - 17rem), 65dvh);
                     font-size: 1rem;
                     width: 100%;
                     max-width: 100%;
@@ -220,13 +220,22 @@ function QuillEditor({ value, onChange, placeholder = "Escreva o conteúdo da po
                     box-sizing: border-box;
                 }
                 .quill-editor-wrapper .ql-editor {
-                    min-height: 280px;
-                    max-height: 60vh;
+                    min-height: clamp(280px, calc(100dvh - 17rem), 65dvh);
+                    max-height: calc(100dvh - 14rem);
                     overflow-y: auto;
                     overflow-x: hidden;
                     word-break: break-word;
                     overflow-wrap: anywhere;
                     box-sizing: border-box;
+                }
+                @media (min-width: 768px) {
+                    .quill-editor-wrapper .ql-container {
+                        min-height: 70dvh;
+                    }
+                    .quill-editor-wrapper .ql-editor {
+                        min-height: 70dvh;
+                        max-height: 82dvh;
+                    }
                 }
                 .quill-editor-wrapper .ql-editor img {
                     max-width: 100%;

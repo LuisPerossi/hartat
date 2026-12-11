@@ -10,9 +10,10 @@ function PostPreviewPage() {
     const location = useLocation()
     const navigate = useNavigate()
 
-    const locationState = location.state as { draft?: Post; returnTo?: string } | null
+    const locationState = location.state as { draft?: Post; returnTo?: string; isDirty?: boolean } | null
     const draft = locationState?.draft
     const returnTo = locationState?.returnTo
+    const hasUnsavedChanges = locationState?.isDirty ?? Boolean(draft)
     const [post, setPost] = useState<Post | null>(draft || null)
     const [isLoading, setIsLoading] = useState(!draft)
 
@@ -56,7 +57,14 @@ function PostPreviewPage() {
         return null
     }
 
-    return <PostPreview post={post} isDraft={Boolean(draft)} returnTo={returnTo} />
+    return (
+        <PostPreview
+            post={post}
+            isDraft={Boolean(draft)}
+            returnTo={returnTo}
+            hasUnsavedChanges={hasUnsavedChanges}
+        />
+    )
 }
 
 export default PostPreviewPage

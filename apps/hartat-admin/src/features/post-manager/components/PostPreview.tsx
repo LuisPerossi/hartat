@@ -1,4 +1,5 @@
-import { Link, useNavigate } from "react-router-dom"
+import { useEffect, useRef } from "react"
+import { Link, useBlocker, useNavigate } from "react-router-dom"
 import { ArrowLeftIcon, CalendarBlankIcon, ClockCounterClockwiseIcon, PencilIcon, StarIcon } from "@phosphor-icons/react"
 import { getImageUrl } from "@/config/env"
 import type { Post } from "@hartat/types/posts"
@@ -9,10 +10,50 @@ interface PostPreviewProps {
     post: Post
     isDraft?: boolean
     returnTo?: string
+    hasUnsavedChanges?: boolean
 }
 
-function PostPreview({ post, isDraft = false, returnTo }: PostPreviewProps) {
+function PostPreview({
+    post,
+    isDraft = false,
+    returnTo,
+    hasUnsavedChanges = false
+}: PostPreviewProps) {
     const navigate = useNavigate()
+    const bypassBlockerRef = useRef(false)
+
+    // Block browser tab close / reload when previewing unsaved changes
+    useEffect(() => {
+        if (!hasUnsavedChanges) return
+
+        const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+            if (bypassBlockerRef.current) return
+            e.preventDefault()
+            e.returnValue = ""
+        }
+
+        window.addEventListener("beforeunload", handleBeforeUnload)
+        return () => window.removeEventListener("beforeunload", handleBeforeUnload)
+    }, [hasUnsavedChanges])
+
+    // Block in-app navigation when previewing unsaved changes (allow returning to editor via Voltar)
+    const blocker = useBlocker(() => {
+        if (bypassBlockerRef.current) return false
+        return hasUnsavedChanges
+    })
+
+    useEffect(() => {
+        if (blocker.state === "blocked") {
+            const shouldLeave = window.confirm(
+                "Você tem alterações não salvas. Deseja sair mesmo assim?"
+            )
+            if (shouldLeave) {
+                blocker.proceed()
+            } else {
+                blocker.reset()
+            }
+        }
+    }, [blocker])
 
     const formattedCreatedAt = post.createdAt
         ? formatDateTime(post.createdAt)
@@ -27,6 +68,7 @@ function PostPreview({ post, isDraft = false, returnTo }: PostPreviewProps) {
 
     const handleBack = () => {
         if (isDraft && returnTo) {
+            bypassBlockerRef.current = true
             navigate(returnTo, { state: { draft: post }, replace: true })
         } else {
             navigate(-1)
@@ -34,19 +76,34 @@ function PostPreview({ post, isDraft = false, returnTo }: PostPreviewProps) {
     }
 
     return (
-        <div className="flex flex-col gap-5 max-w-4xl w-full mx-auto pb-16">
+        <div className="flex flex-col gap-5 max-w-7xl w-full mx-auto pb-16">
             {/* Top Navigation Bar */}
             <div className="flex items-center justify-between border-b border-gray-300 pb-4 flex-wrap gap-4">
-                <button
-                    type="button"
-                    onClick={handleBack}
-                    className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900 cursor-pointer"
-                >
-                    <ArrowLeftIcon className="text-lg" />
-                    Voltar
-                </button>
+                <div className="flex items-center gap-3 flex-wrap">
+                    <button
+                        type="button"
+                        onClick={handleBack}
+                        className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900 cursor-pointer"
+                    >
+                        <ArrowLeftIcon className="text-lg" />
+                        Voltar
+                    </button>
 
-                <div className="flex items-center gap-3">
+                    {post.slug && (
+                        <span className="text-xs text-gray-400 font-mono">
+                            /postagens/{post.slug}
+                        </span>
+                    )}
+                </div>
+
+                <div className="flex items-center gap-2.5 flex-wrap">
+                    {post.isHighlighted && (
+                        <span className="bg-amber-100 text-amber-800 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 border border-amber-200">
+                            <StarIcon weight="fill" className="text-amber-500" />
+                            Destaque na Home
+                        </span>
+                    )}
+
                     {isDraft && (
                         <span className="bg-amber-100 text-amber-800 text-xs font-semibold px-2.5 py-1 rounded-full">
                             Modo Pré-visualização (Rascunho)
@@ -65,67 +122,62 @@ function PostPreview({ post, isDraft = false, returnTo }: PostPreviewProps) {
                 </div>
             </div>
 
-            {/* Public Article Layout Preview */}
+            {/* Public Article Layout Preview (matching postagem.tsx with dashboard palette) */}
             <article className="bg-white rounded-lg border border-gray-300 overflow-hidden">
-                {/* Banner Image */}
+                {/* Full-bleed Cover Banner */}
                 {bannerUrl && (
-                    <div className="w-full max-h-96 overflow-hidden bg-gray-100 border-b border-gray-200">
+                    <div className="relative h-60 w-full overflow-hidden bg-gray-100 sm:h-80 lg:h-105">
                         <img
                             src={bannerUrl}
                             alt={post.title}
-                            className={`w-full h-80 md:h-96 object-cover ${getBannerAlignmentClass(post.bannerAlignment)}`}
+                            className={`h-full w-full object-cover ${getBannerAlignmentClass(post.bannerAlignment)}`}
+                        />
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-linear-to-b from-black/35 to-transparent"
                         />
                     </div>
                 )}
 
-                <div className="p-6 md:p-10 flex flex-col gap-5">
-                    {/* Meta header */}
-                    <div className="flex items-center gap-4 text-sm text-gray-500 flex-wrap">
-                        {post.isHighlighted && (
-                            <span className="bg-amber-100 text-amber-800 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 border border-amber-200">
-                                <StarIcon weight="fill" className="text-amber-500" />
-                                Destaque na Home
-                            </span>
-                        )}
-                        {post.category && (
-                            <CategoryBadge
-                                name={post.category.name}
-                                color={post.category.color}
-                            />
-                        )}
-                        <div className="flex items-center gap-1.5">
-                            <CalendarBlankIcon className="text-base text-gray-400" />
-                            <span>{post.createdAt ? `Postado em ${formattedCreatedAt}` : formattedCreatedAt}</span>
-                        </div>
-                        {formattedUpdatedAt && (
-                            <div className="flex items-center gap-1.5 text-gray-400">
-                                <ClockCounterClockwiseIcon className="text-base" />
-                                <span>Modificado em {formattedUpdatedAt}</span>
-                            </div>
-                        )}
-                    </div>
+                {/* Article Content */}
+                <div className="px-6 py-8 lg:px-10 lg:py-12">
+                    {/* Header: Tag + Dates above, Title underneath */}
+                    <header className="border-b border-gray-200 pb-6">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-500">
+                            {post.category && (
+                                <CategoryBadge
+                                    name={post.category.name}
+                                    color={post.category.color}
+                                />
+                            )}
 
-                    {/* Article Title & Slug */}
-                    <div className="flex flex-col gap-1">
-                        <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight text-balance">
+                            <span className="inline-flex items-center gap-1.5">
+                                <CalendarBlankIcon size={15} className="text-gray-400" aria-hidden="true" />
+                                <span>{post.createdAt ? `Postado em ${formattedCreatedAt}` : formattedCreatedAt}</span>
+                            </span>
+
+                            {formattedUpdatedAt && (
+                                <span className="inline-flex items-center gap-1.5 text-gray-400">
+                                    <ClockCounterClockwiseIcon size={15} aria-hidden="true" />
+                                    <span>Modificado em {formattedUpdatedAt}</span>
+                                </span>
+                            )}
+                        </div>
+
+                        <h1 className="mt-4 text-3xl font-bold leading-snug text-balance text-gray-900 sm:text-4xl sm:leading-tight lg:text-5xl">
                             {post.title}
                         </h1>
-                        {post.slug && (
-                            <span className="text-xs text-gray-400">/posts/{post.slug}</span>
-                        )}
-                    </div>
+                    </header>
 
-                    <hr className="border-gray-200" />
-
-                    {/* Article Content Rendered */}
+                    {/* Rendered Rich Text (Quill HTML) */}
                     <div
-                        className="post-content-preview text-gray-800 text-base md:text-lg leading-relaxed wrap-break-word"
+                        className="post-content-preview mt-8 wrap-break-word text-base leading-relaxed text-gray-900 sm:text-lg"
                         dangerouslySetInnerHTML={{ __html: post.content }}
                     />
                 </div>
             </article>
 
-            {/* Content Styling for rendered HTML */}
+            {/* Content Styling matching hartat-site/app/app.css (.post-content) */}
             <style>{`
                 .post-content-preview {
                     white-space: pre-wrap;
@@ -139,21 +191,24 @@ function PostPreview({ post, isDraft = false, returnTo }: PostPreviewProps) {
                     line-height: 0;
                     margin-top: 0;
                 }
-                .post-content-preview h1 {
-                    font-size: 1.875rem;
-                    line-height: 2.25rem;
+                .post-content-preview h1,
+                .post-content-preview h2,
+                .post-content-preview h3 {
                     font-weight: 700;
                     color: #111827;
-                    margin-top: 1.5rem;
-                    margin-bottom: 0.5rem;
+                    line-height: 1.25;
+                }
+                .post-content-preview h1 {
+                    font-size: 1.875rem;
+                    margin-top: 2rem;
                 }
                 .post-content-preview h2 {
                     font-size: 1.5rem;
-                    line-height: 2rem;
-                    font-weight: 600;
-                    color: #1f2937;
-                    margin-top: 1.25rem;
-                    margin-bottom: 0.5rem;
+                    margin-top: 1.75rem;
+                }
+                .post-content-preview h3 {
+                    font-size: 1.25rem;
+                    margin-top: 1.5rem;
                 }
                 .post-content-preview .ql-align-center {
                     text-align: center;
@@ -174,23 +229,19 @@ function PostPreview({ post, isDraft = false, returnTo }: PostPreviewProps) {
                 }
                 .post-content-preview blockquote {
                     border-left: 4px solid #3b82f6;
-                    padding-left: 1rem;
+                    background-color: #f9fafb;
+                    padding: 0.75rem 1.25rem;
+                    border-radius: 0 0.75rem 0.75rem 0;
                     font-style: italic;
-                    color: #4b5563;
-                    background: #f9fafb;
-                    padding-top: 0.5rem;
-                    padding-bottom: 0.5rem;
-                    border-radius: 0 0.375rem 0.375rem 0;
+                    color: #374151;
                 }
                 .post-content-preview ul {
                     list-style-type: disc;
                     padding-left: 1.5rem;
-                    margin-bottom: 0.75rem;
                 }
                 .post-content-preview ol {
                     list-style-type: decimal;
                     padding-left: 1.5rem;
-                    margin-bottom: 0.75rem;
                 }
                 .post-content-preview li[data-list="bullet"] {
                     list-style-type: disc;
@@ -219,10 +270,14 @@ function PostPreview({ post, isDraft = false, returnTo }: PostPreviewProps) {
                 .post-content-preview img {
                     max-width: 100%;
                     height: auto;
-                    border-radius: 0.5rem;
-                    margin: 0.5rem 0;
                     display: inline-block;
-                    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+                    border-radius: 0.75rem;
+                    margin: 0.5rem 0;
+                    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+                }
+                .post-content-preview span {
+                    background-color: transparent !important;
+                    color: inherit !important;
                 }
             `}</style>
         </div>
