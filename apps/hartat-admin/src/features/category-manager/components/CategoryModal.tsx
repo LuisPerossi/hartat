@@ -163,7 +163,7 @@ function CategoryModal({
                                 if (nameError) setNameError(null)
                             }}
                             maxLength={20}
-                            placeholder="Ex: Cinema, Exposições, Acervo..."
+                            placeholder="Digite o nome da categoria..."
                             autoFocus
                             disabled={isSaving}
                             className={`px-3.5 py-2 rounded-lg border ${
