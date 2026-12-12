@@ -17,7 +17,11 @@ export class ImageController {
         const thumbnails = (Array.isArray(body.thumbnail) ? body.thumbnail : [ body.thumbnail ])
             .filter((v): v is File => v instanceof File)
 
-        if (images.length > 0 && thumbnails.length !== images.length) {
+        if (images.length === 0) {
+            throw new BadRequestError('At least one image file is required')
+        }
+
+        if (thumbnails.length !== images.length) {
             throw new BadRequestError('Each image must include a matching thumbnail')
         }
 
@@ -45,10 +49,21 @@ export class ImageController {
         const previewMode = (preview !== undefined)
 
         if (!key) { throw new BadRequestError('Image key not provided') }
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key)) {
+            throw new BadRequestError('Invalid image key')
+        }
 
         const image = await this.service.getByKey(key, previewMode)
 
-        return c.body(image.body)
+        const headers = new Headers()
+        headers.set('Content-Type', image.httpMetadata?.contentType || 'application/octet-stream')
+        headers.set('X-Content-Type-Options', 'nosniff')
+        headers.set('Content-Length', String(image.size))
+        if (image.httpEtag) {
+            headers.set('ETag', image.httpEtag)
+        }
+
+        return c.body(image.body, 200, Object.fromEntries(headers.entries()))
     }
 
     public async getAll(c: Context) {

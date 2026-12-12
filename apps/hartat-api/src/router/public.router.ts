@@ -10,7 +10,7 @@ const router = new Hono<HonoEnv>()
 router.use('*', async (c, next) => {
     await next()
     if (c.req.method === 'GET' && c.res.status === 200 && !c.res.headers.has('Cache-Control')) {
-        const isImage = c.req.path.includes('/images/')
+        const isImage = /^\/images\/[^/]+$/.test(c.req.path)
         c.res.headers.set(
             'Cache-Control',
             isImage

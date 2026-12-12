@@ -32,7 +32,11 @@ export class Post {
     ) {}
 
     private convertDate(date: string) {
-        return new Date(date?.replace(' ', 'T') + 'Z')
+        if (!date) return new Date(NaN)
+        if (date.includes('T') || date.endsWith('Z')) {
+            return new Date(date)
+        }
+        return new Date(date.replace(' ', 'T') + 'Z')
     }
 
     public extractExcerpt(maxLength = 160): string {

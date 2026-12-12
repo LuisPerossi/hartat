@@ -65,9 +65,15 @@ export class PostService {
             slug = await this.generateUniqueSlug(createPost.title)
         }
 
-        const data = await this.repository.create({ ...createPost, slug })
-
-        return Post.fromDatabase(data)
+        try {
+            const data = await this.repository.create({ ...createPost, slug })
+            return Post.fromDatabase(data)
+        } catch (err) {
+            if (err instanceof Error && err.message.includes('UNIQUE constraint failed: posts.slug')) {
+                throw new ContentfulError('Já existe uma postagem com este slug', 409)
+            }
+            throw err
+        }
     }
 
     public async getById(id: number) {
@@ -108,6 +114,11 @@ export class PostService {
     }
 
     public async update(id: number, updatePost: UpdatePost) {
+        const existing = await this.repository.getById(id)
+        if (!existing) {
+            throw new NotFoundError('Post not found')
+        }
+
         if (updatePost.categoryId) {
             const exists = await this.repository.categoryExists(updatePost.categoryId)
             if (!exists) {
@@ -136,11 +147,16 @@ export class PostService {
             }
         }
 
-        const data = await this.repository.update(id, updatePost)
-
-        if (!data) { throw new NotFoundError('Post not found') }
-
-        return Post.fromDatabase(data)
+        try {
+            const data = await this.repository.update(id, updatePost)
+            if (!data) { throw new NotFoundError('Post not found') }
+            return Post.fromDatabase(data)
+        } catch (err) {
+            if (err instanceof Error && err.message.includes('UNIQUE constraint failed: posts.slug')) {
+                throw new ContentfulError('Já existe uma postagem com este slug', 409)
+            }
+            throw err
+        }
     }
 
     public async delete(id: number) {

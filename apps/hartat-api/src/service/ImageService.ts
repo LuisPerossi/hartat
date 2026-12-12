@@ -6,11 +6,40 @@ import { BadRequestError } from "../error/BadRequestError";
 import { imageDimensionsFromStream } from "image-dimensions";
 import { FailedImage } from "@hartat/types/images";
 
-const VALID_TYPES = [ 'image/png', 'image/jpeg', 'image/webp' ]
+const VALID_TYPES = [ 'image/png', 'image/jpeg', 'image/webp' ] as const
+const MIME_TO_EXTENSION: Record<string, string> = {
+    'image/png': '.png',
+    'image/jpeg': '.jpg',
+    'image/webp': '.webp',
+}
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 const MAX_THUMBNAIL_SIZE = 1 * 1024 * 1024 // 1MB
 const MAX_IMAGE_PIXELS = 1920 * 1920
 const MAX_THUMBNAIL_PIXELS = 600 * 600
+const MAX_IMAGE_NAME_LENGTH = 200
+
+function detectMimeFromMagicBytes(bytes: Uint8Array): string | null {
+    if (bytes.length < 12) return null
+    // PNG: 89 50 4E 47 0D 0A 1A 0A
+    if (
+        bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47 &&
+        bytes[4] === 0x0D && bytes[5] === 0x0A && bytes[6] === 0x1A && bytes[7] === 0x0A
+    ) {
+        return 'image/png'
+    }
+    // JPEG: FF D8 FF
+    if (bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) {
+        return 'image/jpeg'
+    }
+    // WebP: RIFF....WEBP
+    if (
+        bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+        bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+    ) {
+        return 'image/webp'
+    }
+    return null
+}
 
 export interface ImageUploadPair {
     image: File
@@ -22,67 +51,77 @@ const createFailedImage = ({ name, type, size }: File, cause: string): FailedIma
 export class ImageService {
     constructor(private readonly repository: ImageRepository) {}
 
-    private async validateFile(file: File, maxSize: number, maxPixels: number, label: 'File' | 'Thumbnail') {
-        if (VALID_TYPES.includes(file.type) === false) {
-            return label === 'Thumbnail' ? 'Invalid thumbnail file type' : 'Invalid file type'
+    private async validateFile(file: File, maxSize: number, maxPixels: number, label: 'File' | 'Thumbnail'): Promise<{ error: string | null; detectedMime: string | null }> {
+        if (!(VALID_TYPES as readonly string[]).includes(file.type)) {
+            return { error: label === 'Thumbnail' ? 'Invalid thumbnail file type' : 'Invalid file type', detectedMime: null }
         }
 
         if (file.size > maxSize) {
             const limitMb = Math.round(maxSize / (1024 * 1024))
-            return `${label} size exceeds the ${limitMb}Mb limit`
+            return { error: `${label} size exceeds the ${limitMb}Mb limit`, detectedMime: null }
+        }
+
+        const headerBytes = new Uint8Array(await file.slice(0, 12).arrayBuffer())
+        const detectedMime = detectMimeFromMagicBytes(headerBytes)
+        if (!detectedMime) {
+            return { error: label === 'Thumbnail' ? 'Invalid thumbnail image format' : 'Invalid image format', detectedMime: null }
         }
 
         const dimensions = await imageDimensionsFromStream(file.stream())
 
         if (dimensions === undefined) {
-            return label === 'Thumbnail' ? 'Unable to read thumbnail image data' : 'Unable to read image data'
+            return { error: label === 'Thumbnail' ? 'Unable to read thumbnail image data' : 'Unable to read image data', detectedMime: null }
         }
 
         const totalPixels = dimensions.width * dimensions.height
 
         if (totalPixels > maxPixels) {
-            return label === 'Thumbnail'
-                ? `Thumbnail dimensions exceed the ${maxPixels}px limit`
-                : `Image dimensions exceed the ${maxPixels}px limit`
+            return {
+                error: label === 'Thumbnail'
+                    ? `Thumbnail dimensions exceed the ${maxPixels} total pixels limit`
+                    : `Image dimensions exceed the ${maxPixels} total pixels limit`,
+                detectedMime: null
+            }
         }
 
-        return null
+        return { error: null, detectedMime }
     }
 
     public async upload(files: ImageUploadPair[]) {
-        const validPairs: ImageUploadPair[] = []
+        if (files.length > 5) { throw new BadRequestError('Maximum of 5 images per upload') }
+
+        const validPairs: Array<ImageUploadPair & { detectedMime: string }> = []
         const uploadedImages: Image[] = []
         const failedImages: FailedImage[] = []
 
         // Validates image + thumbnail pairs without heavy CPU/WASM processing
         for (const pair of files) {
-            const imageError = await this.validateFile(pair.image, MAX_FILE_SIZE, MAX_IMAGE_PIXELS, 'File')
-            if (imageError) {
-                failedImages.push(createFailedImage(pair.image, imageError))
+            const { error: imageError, detectedMime } = await this.validateFile(pair.image, MAX_FILE_SIZE, MAX_IMAGE_PIXELS, 'File')
+            if (imageError || !detectedMime) {
+                failedImages.push(createFailedImage(pair.image, imageError ?? 'Invalid image format'))
                 continue
             }
 
-            const thumbnailError = await this.validateFile(pair.thumbnail, MAX_THUMBNAIL_SIZE, MAX_THUMBNAIL_PIXELS, 'Thumbnail')
+            const { error: thumbnailError } = await this.validateFile(pair.thumbnail, MAX_THUMBNAIL_SIZE, MAX_THUMBNAIL_PIXELS, 'Thumbnail')
             if (thumbnailError) {
                 failedImages.push(createFailedImage(pair.image, thumbnailError))
                 continue
             }
 
-            validPairs.push(pair)
+            validPairs.push({ ...pair, detectedMime })
         }
 
         // If there are no valid images left, return
         if (validPairs.length === 0) { return { uploadedImages, failedImages } }
 
-        if (validPairs.length > 5) { throw new BadRequestError('Maximum of 5 images per upload') }
-
         // Proceed with upload and storage
-        for (const { image, thumbnail } of validPairs) {
+        for (const { image, thumbnail, detectedMime } of validPairs) {
             const dotIndex = image.name.lastIndexOf('.')
+            const rawName = (dotIndex > 0 ? image.name.substring(0, dotIndex) : image.name).trim() || 'image'
             const data = {
                 key: crypto.randomUUID(),
-                name: dotIndex > 0 ? image.name.substring(0, dotIndex) : image.name,
-                extension: dotIndex > 0 ? image.name.substring(dotIndex) : '.webp'
+                name: rawName.slice(0, MAX_IMAGE_NAME_LENGTH),
+                extension: MIME_TO_EXTENSION[detectedMime] ?? '.webp'
             }
 
             const result = await this.repository.upload(image, thumbnail, data)

@@ -94,7 +94,8 @@ export class CategoryRepository {
             .bind(...bindings)
             .first<CategoryRow>()
         
-        return result
+        if (!result) return null
+        return await this.getById(id)
     }
 
     public async delete(id: number) {

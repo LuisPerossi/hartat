@@ -12,5 +12,5 @@ export const updateCategorySchema = createCategorySchema
     .partial()
     .refine(
         data => Object.keys(data).length > 0, 
-        { error: "Invalid input: expected at least one field, recieved none" }
+        { error: "Invalid input: expected at least one field, received none" }
     )

@@ -35,10 +35,16 @@ export class ImageRepository {
             .bind(data.key, data.name, data.extension)
             .first<ImageRow>()
 
+            if (!result) {
+                throw new Error('Failed to insert image metadata')
+            }
+
             return result 
         } catch {
-            await this.bucket.delete(data.key)
-            await this.bucket.delete(data.key + '_thumbnail')
+            await Promise.allSettled([
+                this.bucket.delete(data.key),
+                this.bucket.delete(data.key + '_thumbnail'),
+            ])
             return null
         }
     }

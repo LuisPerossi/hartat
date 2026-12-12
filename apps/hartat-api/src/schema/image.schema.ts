@@ -5,11 +5,11 @@ export type CreateImage = Omit<Image, "id" | "uploadedAt">
 export type UpdateImage = z.infer<typeof updateImageSchema>
 export type GetImages = z.infer<typeof getImagesSchema>
 
-export const updateImageSchema = z.object({ name: z.string().nonempty() })
+export const updateImageSchema = z.object({ name: z.string().nonempty().max(200) })
     .partial()
     .refine(
         data => Object.keys(data).length > 0, 
-        { error: "Invalid input: expected at least one field, recieved none" }
+        { error: "Invalid input: expected at least one field, received none" }
     )
 
 export const getImagesSchema = z.object({
