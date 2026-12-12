@@ -13,16 +13,14 @@ interface AccessCertsResponse {
 const JWKS_CACHE_TTL_MS = 10 * 60 * 1000 // 10 minutes
 let cachedJwks: { teamDomain: string; expiresAt: number; keys: JwkKey[] } | null = null
 
-function timingSafeEqualString(a: string, b: string): boolean {
+async function timingSafeEqualString(a: string, b: string): Promise<boolean> {
     const encoder = new TextEncoder()
-    const aBytes = encoder.encode(a)
-    const bBytes = encoder.encode(b)
+    const [aHash, bHash] = await Promise.all([
+        crypto.subtle.digest("SHA-256", encoder.encode(a)),
+        crypto.subtle.digest("SHA-256", encoder.encode(b)),
+    ])
 
-    if (aBytes.byteLength !== bBytes.byteLength) {
-        return false
-    }
-
-    return crypto.subtle.timingSafeEqual(aBytes, bBytes)
+    return crypto.subtle.timingSafeEqual(aHash, bHash)
 }
 
 function base64UrlToUint8Array(input: string): Uint8Array {
@@ -36,13 +34,17 @@ function base64UrlToUint8Array(input: string): Uint8Array {
     return bytes
 }
 
-async function getAccessJwks(teamDomain: string): Promise<JwkKey[]> {
+function normalizeTeamDomain(teamDomain: string): string {
+    return teamDomain.replace(/^https?:\/\//, "").replace(/\/+$/, "")
+}
+
+async function getAccessJwks(teamDomain: string, forceRefresh = false): Promise<JwkKey[]> {
     const now = Date.now()
-    if (cachedJwks && cachedJwks.teamDomain === teamDomain && cachedJwks.expiresAt > now) {
+    if (!forceRefresh && cachedJwks && cachedJwks.teamDomain === teamDomain && cachedJwks.expiresAt > now) {
         return cachedJwks.keys
     }
 
-    const normalizedDomain = teamDomain.replace(/^https?:\/\//, "").replace(/\/+$/, "")
+    const normalizedDomain = normalizeTeamDomain(teamDomain)
     const res = await fetch(`https://${normalizedDomain}/cdn-cgi/access/certs`)
     if (!res.ok) {
         throw new Error(`Failed to fetch Cloudflare Access JWKS (${res.status})`)
@@ -66,12 +68,18 @@ async function verifyAccessJwt(token: string, teamDomain: string, expectedAud: s
             kid?: string
         }
         const payload = JSON.parse(decoder.decode(base64UrlToUint8Array(payloadB64))) as {
+            iss?: string
             aud?: string | string[]
             exp?: number
             nbf?: number
         }
 
         if (header.alg !== "RS256" || !header.kid) return false
+
+        const expectedIssuer = `https://${normalizeTeamDomain(teamDomain)}`
+        if (typeof payload.iss !== "string" || payload.iss.replace(/\/+$/, "") !== expectedIssuer) {
+            return false
+        }
 
         const nowSeconds = Math.floor(Date.now() / 1000)
         if (typeof payload.exp !== "number" || payload.exp <= nowSeconds) return false
@@ -80,8 +88,13 @@ async function verifyAccessJwt(token: string, teamDomain: string, expectedAud: s
         const audiences = Array.isArray(payload.aud) ? payload.aud : payload.aud ? [payload.aud] : []
         if (!audiences.includes(expectedAud)) return false
 
-        const keys = await getAccessJwks(teamDomain)
-        const jwk = keys.find((k) => k.kid === header.kid)
+        let keys = await getAccessJwks(teamDomain)
+        let jwk = keys.find((k) => k.kid === header.kid)
+        if (!jwk) {
+            // Key may have rotated while JWKS was cached; refetch once
+            keys = await getAccessJwks(teamDomain, true)
+            jwk = keys.find((k) => k.kid === header.kid)
+        }
         if (!jwk) return false
 
         const cryptoKey = await crypto.subtle.importKey(
@@ -115,13 +128,16 @@ export const adminAuth = createMiddleware<HonoEnv>(async (c, next) => {
     }
 
     const providedSecret = c.req.header("X-Admin-Secret")
-    if (!providedSecret || !timingSafeEqualString(providedSecret, expectedSecret)) {
+    if (!providedSecret || !(await timingSafeEqualString(providedSecret, expectedSecret))) {
         return c.json({ message: "Unauthorized" }, 401)
     }
 
-    // Optional defense-in-depth: also verify Cloudflare Access JWT if configured
+    // Optional defense-in-depth: also verify Cloudflare Access JWT if configured (fail closed on partial config)
     const teamDomain = c.env.CF_ACCESS_TEAM_DOMAIN
     const expectedAud = c.env.CF_ACCESS_AUD
+    if (Boolean(teamDomain) !== Boolean(expectedAud)) {
+        return c.json({ message: "Cloudflare Access authentication is misconfigured" }, 503)
+    }
     if (teamDomain && expectedAud) {
         const accessJwt = c.req.header("Cf-Access-Jwt-Assertion")
         if (!accessJwt) {

@@ -21,11 +21,26 @@ app.use(cors({
       .map((item) => item.trim())
       .filter(Boolean)
 
-    return allowedOrigins.includes(origin) ? origin : ''
+    if (allowedOrigins.includes(origin)) {
+      return origin
+    }
+
+    // Allow local Vite dev server only when API itself is running locally
+    try {
+      const { hostname } = new URL(c.req.url)
+      const isLocalApi = hostname === 'localhost' || hostname === '127.0.0.1'
+      if (isLocalApi && (origin === 'http://localhost:5173' || origin === 'http://127.0.0.1:5173')) {
+        return origin
+      }
+    } catch {
+      // ignore malformed URL
+    }
+
+    return ''
   },
   credentials: true,
   allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-  allowHeaders: ['Content-Type'],
+  allowHeaders: ['Content-Type', 'X-Admin-Secret', 'Cf-Access-Jwt-Assertion'],
 }))
 
 //Dependencies middleware
@@ -52,7 +67,7 @@ app.onError((err, c) => {
   if (err instanceof NotFoundError)
     return c.json({ message: err.message }, 404)
 
-  console.log(err.message)
+  console.error(err)
   return c.json({ message: "Internal server error" }, 500)
 })
 

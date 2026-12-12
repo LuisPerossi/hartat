@@ -14,14 +14,26 @@ export const onRequest: PagesFunction<ProxyEnv> = async (context) => {
 
     const incomingUrl = new URL(context.request.url)
     const targetPath = incomingUrl.pathname.replace(/^\/api(?=\/|$)/, "") || "/"
-    const targetUrl = new URL(`${targetPath}${incomingUrl.search}`, "https://hartat-api.internal")
+
+    // Prevent protocol-relative URL authority confusion (e.g. /api//localhost/...)
+    if (!targetPath.startsWith("/") || targetPath.startsWith("//")) {
+        return new Response(
+            JSON.stringify({ message: "Invalid proxy path" }),
+            { status: 400, headers: { "Content-Type": "application/json" } }
+        )
+    }
+
+    const targetUrl = new URL("https://hartat-api.internal")
+    targetUrl.pathname = targetPath
+    targetUrl.search = incomingUrl.search
 
     const headers = new Headers(context.request.headers)
     headers.delete("host")
     // Prevent clients from spoofing the server-to-server secret
     headers.delete("X-Admin-Secret")
 
-    if (context.env.ADMIN_API_SECRET) {
+    const isAdminRoute = targetPath === "/admin" || targetPath.startsWith("/admin/")
+    if (isAdminRoute && context.env.ADMIN_API_SECRET) {
         headers.set("X-Admin-Secret", context.env.ADMIN_API_SECRET)
     }
 
