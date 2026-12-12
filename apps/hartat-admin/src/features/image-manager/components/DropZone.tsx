@@ -24,7 +24,8 @@ function DropZone({ children, onDrop: handleUpload }: DropZoneProps) {
 
     const handleDragLeave = (e: React.DragEvent) => {
         e.preventDefault()
-        dragCounter.current--
+        if (e.dataTransfer.types.includes('Files') === false) { return }
+        dragCounter.current = Math.max(0, dragCounter.current - 1)
 
         if (dragCounter.current === 0) {
             setIsDragging(false)

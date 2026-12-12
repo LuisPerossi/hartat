@@ -25,36 +25,48 @@ function PostEditorPage() {
             return
         }
 
+        let cancelled = false
         const loadPost = async () => {
             setIsLoading(true)
             try {
                 const data = await fetchPostById(postId)
-                setPost(data)
+                if (!cancelled) {
+                    setPost(data)
+                }
             } catch (err: unknown) {
+                if (cancelled) return
                 console.error(err)
                 const message = err instanceof Error ? err.message : "Erro ao carregar postagem"
                 window.alert(message)
                 navigate("/posts")
             } finally {
-                setIsLoading(false)
+                if (!cancelled) {
+                    setIsLoading(false)
+                }
             }
         }
 
         loadPost()
+
+        return () => {
+            cancelled = true
+        }
     }, [id, navigate])
+
+    const activePost = isEditing && post?.id === Number(id) ? post : null
 
     if (isLoading) {
         return <LoadingSpinner />
     }
 
-    if (isEditing && !post) {
+    if (isEditing && !activePost) {
         return null
     }
 
     return (
         <PostEditor
-            key={`${post?.id ?? "new"}-${draftPost ? "draft" : "clean"}`}
-            initialPost={post}
+            key={`${activePost?.id ?? "new"}-${draftPost ? "draft" : "clean"}`}
+            initialPost={activePost}
             draftPost={draftPost}
             isEditing={isEditing}
         />

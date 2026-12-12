@@ -9,11 +9,21 @@ interface RenameImageProps {
 export async function renameImage({ id, name }: RenameImageProps) {
     const res = await fetch(
         `${API_URL}/admin/images/id/${id}`, 
-        { method: 'PATCH', body: JSON.stringify({name}) }
+        {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+        }
     )
     
-    if (res.ok === false) { 
-        const body = await res.json() as MessageOnlyResponse
-        throw new Error(body.message) 
+    if (res.ok === false) {
+        let message = `Erro ao renomear imagem (${res.status})`
+        try {
+            const body = await res.json() as MessageOnlyResponse
+            if (body?.message) message = body.message
+        } catch {
+            // ignore non-JSON error body
+        }
+        throw new Error(message)
     }
 }

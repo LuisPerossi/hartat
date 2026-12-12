@@ -60,6 +60,7 @@ function PostManager() {
 
     // Fetch posts
     useEffect(() => {
+        let cancelled = false
         const loadPosts = async () => {
             setIsLoading(true)
             try {
@@ -72,18 +73,31 @@ function PostManager() {
                     page,
                     limit: 10
                 })
+                if (cancelled) return
+                const nextTotalPages = pagination.totalPages || 1
+                if (page > nextTotalPages) {
+                    setPage(nextTotalPages)
+                    return
+                }
                 setPosts(posts)
-                setTotalPages(pagination.totalPages || 1)
+                setTotalPages(nextTotalPages)
             } catch (err: unknown) {
+                if (cancelled) return
                 console.error(err)
                 const message = err instanceof Error ? err.message : "Erro ao carregar postagens"
                 window.alert(message)
             } finally {
-                setIsLoading(false)
+                if (!cancelled) {
+                    setIsLoading(false)
+                }
             }
         }
 
         loadPosts()
+
+        return () => {
+            cancelled = true
+        }
     }, [search, selectedCategory, highlightedFilter, sortOrder, page, forceReload])
 
     return (

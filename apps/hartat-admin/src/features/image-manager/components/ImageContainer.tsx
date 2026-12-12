@@ -17,7 +17,7 @@ interface ImageContainerProps {
 }
 
 function ImageContainer({ image, selectedImages, setSelectedImages, setForceReload, isModal = false, multiple = true }: ImageContainerProps) {
-    const imageUrl = `${API_URL}/admin/images/${image.key}`
+    const imageUrl = `${API_URL}/admin/images/${encodeURIComponent(image.key)}`
     const isSelected = selectedImages.has(image.key)
 
     const toggleSelection = (checked: boolean) => {
@@ -42,7 +42,7 @@ function ImageContainer({ image, selectedImages, setSelectedImages, setForceRelo
         if (isModal) {
             toggleSelection(!isSelected)
         } else {
-            window.open(imageUrl, '_blank')
+            window.open(imageUrl, '_blank', 'noopener,noreferrer')
         }
     }
 
@@ -52,11 +52,12 @@ function ImageContainer({ image, selectedImages, setSelectedImages, setForceRelo
             const blob = await downloadImage({ imageUrl })
             const link = document.createElement('a')
 
-            link.href = URL.createObjectURL(blob)
+            const objectUrl = URL.createObjectURL(blob)
+            link.href = objectUrl
             link.download = fileName
             link.click()
 
-            URL.revokeObjectURL(link.href)
+            window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
         } catch(err) {
             console.error(err)
             window.alert('Erro ao baixar imagem')
@@ -84,6 +85,12 @@ function ImageContainer({ image, selectedImages, setSelectedImages, setForceRelo
 
         try {
             await deleteImage({ id: image.id })
+            setSelectedImages(prev => {
+                if (!prev.has(image.key)) return prev
+                const updated = new Map(prev)
+                updated.delete(image.key)
+                return updated
+            })
             setForceReload(prev => prev + 1)
         } catch(err) {
             console.error(err)

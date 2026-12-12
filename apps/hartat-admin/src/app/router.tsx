@@ -21,7 +21,6 @@ export const router = createBrowserRouter([
             { path: '/categories', element: <CategoriesPage /> },
             { path: '/posts', element: <PostsPage /> },
             { path: '/posts/new', element: <PostEditorPage /> },
-            { path: '/posts/edit', element: <PostEditorPage /> },
             { path: '/posts/edit/:id', element: <PostEditorPage /> },
             { path: '/posts/preview/:id', element: <PostPreviewPage /> },
             { path: '/events', element: <EventsPage /> },

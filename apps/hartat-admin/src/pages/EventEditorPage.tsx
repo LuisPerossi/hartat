@@ -23,36 +23,48 @@ function EventEditorPage() {
             return
         }
 
+        let cancelled = false
         const loadEvent = async () => {
             setIsLoading(true)
             try {
                 const data = await fetchEventById(eventId)
-                setEvent(data)
+                if (!cancelled) {
+                    setEvent(data)
+                }
             } catch (err: unknown) {
+                if (cancelled) return
                 console.error(err)
                 const message = err instanceof Error ? err.message : "Erro ao carregar evento"
                 window.alert(message)
                 navigate("/events")
             } finally {
-                setIsLoading(false)
+                if (!cancelled) {
+                    setIsLoading(false)
+                }
             }
         }
 
         loadEvent()
+
+        return () => {
+            cancelled = true
+        }
     }, [id, navigate])
+
+    const activeEvent = isEditing && event?.id === Number(id) ? event : null
 
     if (isLoading) {
         return <LoadingSpinner />
     }
 
-    if (isEditing && !event) {
+    if (isEditing && !activeEvent) {
         return null
     }
 
     return (
         <EventEditor
-            key={event?.id ?? "new"}
-            initialEvent={event}
+            key={activeEvent?.id ?? "new"}
+            initialEvent={activeEvent}
             isEditing={isEditing}
         />
     )

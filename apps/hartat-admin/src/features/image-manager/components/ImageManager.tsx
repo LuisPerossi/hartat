@@ -66,8 +66,13 @@ function ImageManager({ onConfirmSelection, isModal = false, multiple = true }: 
                 const { images: fetchedImages, pagination } = await fetchImages({ search, sort, order, page })
 
                 if (isMounted) {
+                    const nextTotalPages = pagination.totalPages || 1
+                    if (page > nextTotalPages) {
+                        setPage(nextTotalPages)
+                        return
+                    }
                     setImages(fetchedImages)
-                    setTotalPages(pagination.totalPages)
+                    setTotalPages(nextTotalPages)
                 }
             } catch(err) {
                 console.error(err)

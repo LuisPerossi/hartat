@@ -5,6 +5,7 @@ import { getImageUrl } from "@/config/env"
 import type { BannerAlignment, Post } from "@hartat/types/posts"
 import type { Category } from "@hartat/types/categories"
 import type { Image } from "@hartat/types/images"
+import { MAX_POST_CONTENT_LENGTH } from "@hartat/types/shared"
 import { fetchCategories } from "@/features/category-manager/utils/categories/fetch"
 import ImageSelectModal from "@/features/image-manager/components/ImageSelectModal"
 import LoadingSpinner from "@/components/LoadingSpinner"
@@ -43,6 +44,7 @@ function PostEditor({ initialPost, draftPost, isEditing = false }: PostEditorPro
     const [slugError, setSlugError] = useState<string | null>(null)
     const [isSlugHelpOpen, setIsSlugHelpOpen] = useState(false)
     const [content, setContent] = useState(sourcePost?.content || "")
+    const [contentError, setContentError] = useState<string | null>(null)
     const [categoryId, setCategoryId] = useState<number | null>(sourcePost?.categoryId ?? null)
     const [isHighlighted, setIsHighlighted] = useState<boolean>(Boolean(sourcePost?.isHighlighted))
     const [bannerAlignment, setBannerAlignment] = useState<BannerAlignment>(
@@ -217,17 +219,22 @@ function PostEditor({ initialPost, draftPost, isEditing = false }: PostEditorPro
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         setSlugError(null)
+        setContentError(null)
 
         const trimmedTitle = title.trim()
         if (!trimmedTitle) {
             return window.alert("O título da postagem é obrigatório.")
         }
 
-        if (trimmedTitle.length > 60) {
-            return window.alert("O título não pode ter mais de 60 caracteres.")
+        if (trimmedTitle.length > 100) {
+            return window.alert("O título não pode ter mais de 100 caracteres.")
         }
 
         const cleanSlug = slug.replace(/^-+|-+$/g, "") || slugify(trimmedTitle)
+        if (cleanSlug.length > 100) {
+            setSlugError("O slug não pode ter mais de 100 caracteres.")
+            return
+        }
         if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleanSlug)) {
             setSlugError("O slug deve conter apenas letras minúsculas, números e hífens.")
             return
@@ -236,6 +243,12 @@ function PostEditor({ initialPost, draftPost, isEditing = false }: PostEditorPro
         const trimmedContent = content.trim()
         if (!trimmedContent || trimmedContent === "<p><br></p>") {
             return window.alert("O conteúdo da postagem não pode ser vazio.")
+        }
+
+        if (trimmedContent.length > MAX_POST_CONTENT_LENGTH) {
+            const msg = `O conteúdo excedeu o limite máximo de ${MAX_POST_CONTENT_LENGTH.toLocaleString("pt-BR")} caracteres (atualmente ${trimmedContent.length.toLocaleString("pt-BR")}). Reduza o texto antes de salvar.`
+            setContentError(msg)
+            return window.alert(msg)
         }
 
         setIsLoading(true)
@@ -413,20 +426,28 @@ function PostEditor({ initialPost, draftPost, isEditing = false }: PostEditorPro
                             <label htmlFor="post-title" className="text-sm font-semibold text-gray-700">
                                 Título da Postagem <span className="text-red-500">*</span>
                             </label>
-                            <span className={`text-xs ${title.length > 55 ? "text-amber-600 font-semibold" : "text-gray-500"}`}>
-                                {title.length}/60
+                            <span className={`text-xs ${title.length > 100 ? "text-red-600 font-semibold" : "text-gray-500"}`}>
+                                {title.length}/100
                             </span>
                         </div>
                         <input
                             id="post-title"
                             type="text"
-                            maxLength={60}
                             value={title}
                             onChange={(e) => handleTitleChange(e.target.value)}
                             placeholder="Digite o título da postagem..."
-                            className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-blue-500 text-gray-800 font-medium"
+                            className={`w-full px-3 py-2 rounded-md border focus:outline-none focus:ring-1 text-gray-800 font-medium ${
+                                title.length > 100
+                                    ? "border-red-500 focus:ring-red-500"
+                                    : "border-gray-300 focus:ring-blue-500"
+                            }`}
                             required
                         />
+                        {title.length > 100 && (
+                            <span className="text-xs text-red-600 font-medium">
+                                O título não pode ter mais de 100 caracteres.
+                            </span>
+                        )}
                     </div>
 
                     <div className="flex flex-col gap-1.5">
@@ -481,29 +502,33 @@ function PostEditor({ initialPost, draftPost, isEditing = false }: PostEditorPro
                             </button>
                         </div>
 
-                        <button
-                            type="button"
-                            onClick={handleRegenerateSlug}
-                            className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 cursor-pointer"
-                            title="Gerar slug a partir do título"
-                        >
-                            <ArrowClockwiseIcon className="text-sm" />
-                            Gerar do título
-                        </button>
+                        <div className="flex items-center gap-3">
+                            <span className={`text-xs ${slug.length > 100 ? "text-red-600 font-semibold" : "text-gray-500"}`}>
+                                {slug.length}/100
+                            </span>
+                            <button
+                                type="button"
+                                onClick={handleRegenerateSlug}
+                                className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 cursor-pointer"
+                                title="Gerar slug a partir do título"
+                            >
+                                <ArrowClockwiseIcon className="text-sm" />
+                                Gerar do título
+                            </button>
+                        </div>
                     </div>
 
                     <div className={`flex items-center rounded-md border overflow-hidden focus-within:ring-1 ${
-                        slugError
+                        slugError || slug.length > 100
                             ? "border-red-500 focus-within:ring-red-500"
                             : "border-gray-300 focus-within:ring-blue-500"
                     }`}>
                         <span className="px-3 py-2 bg-gray-100 text-gray-500 text-sm border-r border-gray-300 select-none shrink-0">
-                            /posts/
+                            /postagens/
                         </span>
                         <input
                             id="post-slug"
                             type="text"
-                            maxLength={100}
                             value={slug}
                             onChange={(e) => handleSlugChange(e.target.value)}
                             onBlur={() => setSlug((prev) => prev.replace(/^-+|-+$/g, ""))}
@@ -512,8 +537,10 @@ function PostEditor({ initialPost, draftPost, isEditing = false }: PostEditorPro
                         />
                     </div>
 
-                    {slugError && (
-                        <span className="text-xs text-red-600 font-medium">{slugError}</span>
+                    {(slugError || slug.length > 100) && (
+                        <span className="text-xs text-red-600 font-medium">
+                            {slugError ?? "O slug não pode ter mais de 100 caracteres."}
+                        </span>
                     )}
                 </div>
 
@@ -547,14 +574,42 @@ function PostEditor({ initialPost, draftPost, isEditing = false }: PostEditorPro
 
                 {/* Content Section with Quill */}
                 <div className="flex flex-col gap-2 min-w-0">
-                    <label className="text-sm font-semibold text-gray-700">
-                        Conteúdo da Postagem <span className="text-red-500">*</span>
-                    </label>
+                    <div className="flex justify-between items-center gap-2">
+                        <label className="text-sm font-semibold text-gray-700">
+                            Conteúdo da Postagem <span className="text-red-500">*</span>
+                        </label>
+                        {(() => {
+                            const contentLength = normalizeHtml(content).length
+                            const isOverLimit = contentLength > MAX_POST_CONTENT_LENGTH
+                            return (
+                                <span
+                                    className={`text-xs ${
+                                        isOverLimit
+                                            ? "text-red-600 font-semibold"
+                                            : "text-gray-500"
+                                    }`}
+                                >
+                                    {contentLength.toLocaleString("pt-BR")}/{MAX_POST_CONTENT_LENGTH.toLocaleString("pt-BR")}
+                                </span>
+                            )
+                        })()}
+                    </div>
                     <QuillEditor
                         value={content}
-                        onChange={setContent}
+                        onChange={(nextContent) => {
+                            setContent(nextContent)
+                            if (contentError && nextContent.trim().length <= MAX_POST_CONTENT_LENGTH) {
+                                setContentError(null)
+                            }
+                        }}
                         placeholder="Escreva sua postagem aqui... Use a barra de ferramentas para formatar o texto e adicionar imagens do sistema."
                     />
+                    {(contentError || normalizeHtml(content).length > MAX_POST_CONTENT_LENGTH) && (
+                        <p className="text-xs text-red-600 font-medium">
+                            {contentError ??
+                                `O conteúdo excedeu o limite máximo de ${MAX_POST_CONTENT_LENGTH.toLocaleString("pt-BR")} caracteres. Reduza o texto antes de salvar.`}
+                        </p>
+                    )}
                 </div>
             </form>
 

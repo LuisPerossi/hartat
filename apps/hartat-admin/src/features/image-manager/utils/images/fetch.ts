@@ -29,8 +29,16 @@ export async function fetchImages(props: FetchImagesProps = {}) {
     })
     const response = await fetch(`${API_URL}/admin/images?${params.toString()}`)
 
-    const body = await response.json() as GetImagesResponse   
-    if (body.data === undefined) { throw new Error(body.message) }
+    let body: GetImagesResponse | null = null
+    try {
+        body = await response.json() as GetImagesResponse
+    } catch {
+        // non-JSON response (e.g. HTML error or auth redirect)
+    }
+
+    if (!response.ok || body?.data === undefined) {
+        throw new Error(body?.message || `Erro ao carregar imagens (${response.status})`)
+    }
 
     return { 
         images: body.data.images, 

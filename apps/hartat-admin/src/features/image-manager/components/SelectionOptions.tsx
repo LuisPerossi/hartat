@@ -22,13 +22,14 @@ function SelectionOptions({ selectedImages, setIsLoading, setForceReload }: Sele
             if (errorCount === selectedImages.size) { throw new Error('Unable to download images') }
 
             const link = document.createElement('a')
-            link.href = URL.createObjectURL(content)
+            const objectUrl = URL.createObjectURL(content)
+            link.href = objectUrl
             link.download = 'imagens.zip'
             link.click()
 
             if (errorCount > 0) { window.alert('Algumas imagens não foram baixadas') }
 
-            URL.revokeObjectURL(link.href)
+            window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
         } catch(err) {
             console.error(err)
             window.alert('Erro ao baixar imagens')

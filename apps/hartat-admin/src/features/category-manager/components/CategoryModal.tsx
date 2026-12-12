@@ -95,9 +95,13 @@ function CategoryModal({
         setColor(val.slice(0, 7))
     }
 
-    const validColor = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(color)
+    const rawValidColor = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(color)
         ? color
         : "#C58852"
+    const validColor =
+        rawValidColor.length === 4
+            ? `#${rawValidColor[1]}${rawValidColor[1]}${rawValidColor[2]}${rawValidColor[2]}${rawValidColor[3]}${rawValidColor[3]}`
+            : rawValidColor
 
     const isCustomColor = !PRESET_COLORS.some(
         (p) => p.hex.toLowerCase() === color.trim().toLowerCase()
@@ -150,7 +154,13 @@ function CategoryModal({
                     <div className="flex flex-col gap-1.5">
                         <div className="flex justify-between items-center text-sm font-semibold text-gray-700">
                             <label htmlFor="category-name">Nome</label>
-                            <span className="text-xs text-gray-400 font-normal">
+                            <span
+                                className={`text-xs ${
+                                    name.length > 20
+                                        ? "text-red-600 font-semibold"
+                                        : "text-gray-500 font-normal"
+                                }`}
+                            >
                                 {name.length}/20
                             </span>
                         </div>
@@ -162,16 +172,19 @@ function CategoryModal({
                                 setName(e.target.value)
                                 if (nameError) setNameError(null)
                             }}
-                            maxLength={20}
                             placeholder="Digite o nome da categoria..."
                             autoFocus
                             disabled={isSaving}
                             className={`px-3.5 py-2 rounded-lg border ${
-                                nameError ? "border-red-500 focus:ring-red-500" : "border-gray-300 focus:ring-blue-500"
+                                nameError || name.length > 20
+                                    ? "border-red-500 focus:ring-red-500"
+                                    : "border-gray-300 focus:ring-blue-500"
                             } focus:outline-none focus:ring-2 transition-shadow text-gray-900`}
                         />
-                        {nameError && (
-                            <span className="text-xs text-red-600 font-medium">{nameError}</span>
+                        {(nameError || name.length > 20) && (
+                            <span className="text-xs text-red-600 font-medium">
+                                {nameError ?? "O nome da categoria deve ter no máximo 20 caracteres."}
+                            </span>
                         )}
                     </div>
 

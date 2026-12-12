@@ -58,6 +58,7 @@ function EventManager() {
 
     // Fetch events for current tab + count for the other tab
     useEffect(() => {
+        let cancelled = false
         const loadEvents = async () => {
             setIsLoading(true)
             try {
@@ -82,8 +83,15 @@ function EventManager() {
                     })
                 ])
 
+                if (cancelled) return
+                const nextTotalPages = currentRes.pagination.totalPages || 1
+                if (page > nextTotalPages) {
+                    setPage(nextTotalPages)
+                    return
+                }
+
                 setEvents(currentRes.events)
-                setTotalPages(currentRes.pagination.totalPages || 1)
+                setTotalPages(nextTotalPages)
 
                 if (activeTab === "active") {
                     setActiveCount(currentRes.pagination.totalRecords)
@@ -93,15 +101,22 @@ function EventManager() {
                     setActiveCount(otherRes.pagination.totalRecords)
                 }
             } catch (err: unknown) {
+                if (cancelled) return
                 console.error(err)
                 const message = err instanceof Error ? err.message : "Erro ao carregar eventos"
                 window.alert(message)
             } finally {
-                setIsLoading(false)
+                if (!cancelled) {
+                    setIsLoading(false)
+                }
             }
         }
 
         loadEvents()
+
+        return () => {
+            cancelled = true
+        }
     }, [activeTab, search, selectedType, sortOrder, page, forceReload])
 
     return (
