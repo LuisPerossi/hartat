@@ -3,6 +3,7 @@ import { useBlocker, useNavigate } from "react-router-dom"
 import { ArrowLeftIcon, CalendarBlankIcon, FloppyDiskIcon, ImageIcon, SparkleIcon, TrashIcon } from "@phosphor-icons/react"
 import { getImageUrl } from "@/config/env"
 import type { Event, EventType } from "@hartat/types/events"
+import { normalizeHttpUrl } from "@hartat/types/shared"
 import type { Image } from "@hartat/types/images"
 import ImageSelectModal from "@/features/image-manager/components/ImageSelectModal"
 import LoadingSpinner from "@/components/LoadingSpinner"
@@ -201,13 +202,10 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
         }
 
         const trimmedUrl = url.trim()
-        if (trimmedUrl) {
-            try {
-                new URL(trimmedUrl)
-            } catch {
-                setUrlError("Informe uma URL válida (ex: https://exemplo.com.br/evento).")
-                return
-            }
+        const normalizedUrl = trimmedUrl ? normalizeHttpUrl(trimmedUrl) : null
+        if (trimmedUrl && !normalizedUrl) {
+            setUrlError("Informe uma URL válida (ex: exemplo.com.br/evento ou https://exemplo.com.br/evento).")
+            return
         }
 
         setIsLoading(true)
@@ -217,7 +215,7 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
                 title: trimmedTitle,
                 description: trimmedDescription,
                 type,
-                url: trimmedUrl || null,
+                url: normalizedUrl,
                 dateStart: startIso,
                 dateEnd: endIso,
                 imageId: selectedCover?.id ?? null
@@ -396,20 +394,28 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
                         <label htmlFor="event-title" className="text-sm font-semibold text-gray-700">
                             Nome do Evento <span className="text-red-500">*</span>
                         </label>
-                        <span className={`text-xs ${title.length > 90 ? "text-amber-600 font-semibold" : "text-gray-500"}`}>
+                        <span className={`text-xs ${title.length > 100 ? "text-red-600 font-semibold" : "text-gray-500"}`}>
                             {title.length}/100
                         </span>
                     </div>
                     <input
                         id="event-title"
                         type="text"
-                        maxLength={100}
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         placeholder="Digite o nome do evento..."
-                        className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-1 focus:ring-blue-500 text-gray-800 font-medium"
+                        className={`w-full px-3 py-2 rounded-md border focus:outline-none focus:ring-1 text-gray-800 font-medium ${
+                            title.length > 100
+                                ? "border-red-500 focus:ring-red-500"
+                                : "border-gray-300 focus:ring-blue-500"
+                        }`}
                         required
                     />
+                    {title.length > 100 && (
+                        <span className="text-xs text-red-600 font-medium">
+                            O nome do evento não pode ter mais de 100 caracteres.
+                        </span>
+                    )}
                 </div>
 
                 {/* Dates & Optional Times */}
@@ -574,9 +580,7 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
                             className={`text-xs ${
                                 description.length > 500
                                     ? "text-red-600 font-semibold"
-                                    : description.length > 450
-                                      ? "text-amber-600 font-semibold"
-                                      : "text-gray-500"
+                                    : "text-gray-500"
                             }`}
                         >
                             {description.length}/500
@@ -608,7 +612,8 @@ function EventEditor({ initialEvent, isEditing = false }: EventEditorProps) {
                     </label>
                     <input
                         id="event-url"
-                        type="url"
+                        type="text"
+                        inputMode="url"
                         value={url}
                         onChange={(e) => {
                             setUrl(e.target.value)

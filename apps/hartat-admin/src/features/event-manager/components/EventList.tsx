@@ -2,6 +2,7 @@ import { Link } from "react-router-dom"
 import { ArrowSquareOutIcon, CalendarBlankIcon, ImageIcon, PencilIcon, TrashIcon } from "@phosphor-icons/react"
 import { getImageUrl } from "@/config/env"
 import type { Event } from "@hartat/types/events"
+import { toSafeHttpUrl } from "@hartat/types/shared"
 import { deleteEvent } from "../utils/events"
 import { formatDisplayUrl, formatEventSchedule, getEventStatus } from "../utils/format"
 
@@ -116,14 +117,14 @@ function EventList({ events, emptyMessage, onDeleted, setIsLoading }: EventListP
                                                         {event.description}
                                                     </p>
                                                 )}
-                                                {event.url && (
+                                                {toSafeHttpUrl(event.url) && (
                                                     <a
-                                                        href={event.url}
+                                                        href={toSafeHttpUrl(event.url)!}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline truncate w-fit max-w-full mt-0.5"
                                                     >
-                                                        <span className="truncate">{formatDisplayUrl(event.url)}</span>
+                                                        <span className="truncate">{formatDisplayUrl(event.url!)}</span>
                                                         <ArrowSquareOutIcon className="text-xs shrink-0" />
                                                     </a>
                                                 )}
@@ -220,14 +221,14 @@ function EventList({ events, emptyMessage, onDeleted, setIsLoading }: EventListP
                                                 {event.description}
                                             </p>
                                         )}
-                                        {event.url && (
+                                        {toSafeHttpUrl(event.url) && (
                                             <a
-                                                href={event.url}
+                                                href={toSafeHttpUrl(event.url)!}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline truncate"
                                             >
-                                                <span className="truncate">{formatDisplayUrl(event.url)}</span>
+                                                <span className="truncate">{formatDisplayUrl(event.url!)}</span>
                                                 <ArrowSquareOutIcon className="text-xs shrink-0" />
                                             </a>
                                         )}

@@ -2,6 +2,7 @@ import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowSquareOu
 import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank";
 import { ClockIcon } from "@phosphor-icons/react/dist/ssr/Clock";
 import type { Event } from "@hartat/types/events";
+import { toSafeHttpUrl } from "@hartat/types/shared";
 import { DEFAULT_FALLBACK_IMAGE, getImageUrl } from "@/lib/format";
 import {
   formatEventSchedule,
@@ -45,6 +46,8 @@ export function EventCard({
   const status = getEventVisualStatus(event, todayKey);
   const badge = STATUS_BADGE[status];
 
+  const safeUrl = toSafeHttpUrl(event.url);
+
   if (variant === "featured") {
     return (
       <article className="grid grid-cols-1 overflow-hidden rounded-3xl border border-[#E8D5BF] bg-[#FAF0E4] shadow-sm transition-shadow hover:shadow-md lg:grid-cols-12">
@@ -55,6 +58,7 @@ export function EventCard({
             alt={event.title}
             loading="lazy"
             onError={(e) => {
+              e.currentTarget.onerror = null;
               e.currentTarget.src = DEFAULT_FALLBACK_IMAGE;
             }}
             className={`h-full w-full object-cover ${event.image ? "object-center" : "object-bottom"}`}
@@ -93,10 +97,10 @@ export function EventCard({
             )}
           </div>
 
-          {event.url && (
+          {safeUrl && (
             <div className="mt-6">
               <a
-                href={event.url}
+                href={safeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-full bg-secondary px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-ink"
@@ -146,6 +150,7 @@ export function EventCard({
           alt={event.title}
           loading="lazy"
           onError={(e) => {
+            e.currentTarget.onerror = null;
             e.currentTarget.src = DEFAULT_FALLBACK_IMAGE;
           }}
           className={`h-full w-full object-cover ${event.image ? "object-center" : "object-bottom"}`}
@@ -186,10 +191,10 @@ export function EventCard({
           </p>
         )}
 
-        {event.url && (
+        {safeUrl && (
           <div className="mt-3">
             <a
-              href={event.url}
+              href={safeUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-secondary underline-offset-2 transition-colors hover:text-ink hover:underline"

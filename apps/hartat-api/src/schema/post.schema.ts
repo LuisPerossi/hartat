@@ -1,4 +1,7 @@
 import * as z from 'zod'
+import { MAX_POST_CONTENT_LENGTH, sanitizePostHtml } from '@hartat/types/shared'
+
+const contentTooLongMessage = `O conteúdo da postagem excede o limite de ${MAX_POST_CONTENT_LENGTH.toLocaleString('pt-BR')} caracteres`
 
 export type CreatePost = z.infer<typeof createPostSchema>
 export type UpdatePost = z.infer<typeof updatePostSchema>
@@ -14,9 +17,9 @@ export const slugSchema = z
 export const bannerAlignmentSchema = z.enum(['top', 'center', 'bottom'])
 
 export const createPostSchema = z.object({
-    title: z.string().nonempty().max(60),
+    title: z.string().nonempty().max(100),
     slug: slugSchema.optional(),
-    content: z.string().nonempty(),
+    content: z.string().nonempty().max(MAX_POST_CONTENT_LENGTH, contentTooLongMessage).transform(sanitizePostHtml),
     bannerAlignment: bannerAlignmentSchema.optional().default('center'),
     isHighlighted: z.boolean().optional().default(false),
     categoryId: z.number().int().positive().nullable().optional(),
@@ -24,9 +27,9 @@ export const createPostSchema = z.object({
 })
 
 export const updatePostSchema = z.object({
-    title: z.string().nonempty().max(60).optional(),
+    title: z.string().nonempty().max(100).optional(),
     slug: slugSchema.optional(),
-    content: z.string().nonempty().optional(),
+    content: z.string().nonempty().max(MAX_POST_CONTENT_LENGTH, contentTooLongMessage).transform(sanitizePostHtml).optional(),
     bannerAlignment: bannerAlignmentSchema.optional(),
     isHighlighted: z.boolean().optional(),
     categoryId: z.number().int().positive().nullable().optional(),
@@ -34,12 +37,12 @@ export const updatePostSchema = z.object({
 })
     .refine(
         data => Object.keys(data).length > 0, 
-        { error: "Invalid input: expected at least one field, recieved none" }
+        { error: "Invalid input: expected at least one field, received none" }
     )
 
 export const getPostsSchema = z.object({
     search: z.string().optional(),
-    categoryId: z.coerce.number().int().positive().optional(),
+    categoryId: z.coerce.number().int().positive().optional().catch(undefined),
     isHighlighted: z.preprocess(
         val => val === 'true' || val === true ? true : val === 'false' || val === false ? false : undefined,
         z.boolean().optional()

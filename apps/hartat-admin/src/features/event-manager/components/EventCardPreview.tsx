@@ -2,6 +2,7 @@ import { useState } from "react"
 import { ArrowSquareOutIcon, CalendarBlankIcon, ClockIcon } from "@phosphor-icons/react"
 import { getImageUrl } from "@/config/env"
 import type { EventType } from "@hartat/types/events"
+import { toSafeHttpUrl } from "@hartat/types/shared"
 
 const DEFAULT_FALLBACK_IMAGE = "/images/default-cover.webp"
 
@@ -121,7 +122,7 @@ function EventCardPreview({
 
     const displayTitle = title.trim() || "Nome do Evento"
     const trimmedDescription = description.trim()
-    const trimmedUrl = url.trim()
+    const trimmedUrl = toSafeHttpUrl(url)
     const effectiveEndDate = type === "special" ? dateStart : dateEnd || dateStart
 
     const primaryImageUrl = imageKey ? getImageUrl(imageKey, { preview: true }) : null

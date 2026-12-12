@@ -12,23 +12,28 @@ export default {
     context.set(cloudflareContext, { env, ctx });
     const response = await requestHandler(request, context);
 
+    const headers = new Headers(response.headers);
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("X-Frame-Options", "DENY");
+    headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+
     if (
+      !import.meta.env.DEV &&
       request.method === "GET" &&
       response.status === 200 &&
-      !response.headers.has("Cache-Control")
+      !headers.has("Cache-Control")
     ) {
-      const headers = new Headers(response.headers);
       headers.set(
         "Cache-Control",
         "public, max-age=60, s-maxage=300, stale-while-revalidate=86400",
       );
-      return new Response(response.body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers,
-      });
     }
 
-    return response;
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
   },
 } satisfies ExportedHandler<Env>;

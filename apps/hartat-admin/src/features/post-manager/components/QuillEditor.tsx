@@ -5,6 +5,7 @@ import "quill/dist/quill.snow.css"
 import "quill-resize-module/dist/resize.css"
 import { getImageUrl } from "@/config/env"
 import type { Image } from "@hartat/types/images"
+import { sanitizePostHtml } from "@hartat/types/shared"
 import ImageSelectModal from "@/features/image-manager/components/ImageSelectModal"
 
 if (!Quill.imports["modules/resize"]) {
@@ -21,7 +22,7 @@ function QuillEditor({ value, onChange, placeholder = "Escreva o conteúdo da po
     const editorContainerRef = useRef<HTMLDivElement>(null)
     const quillRef = useRef<Quill | null>(null)
     const [isImageModalOpen, setIsImageModalOpen] = useState(false)
-    const isInternalChangeRef = useRef(false)
+    const lastEmittedHtmlRef = useRef<string | null>(null)
     const onChangeRef = useRef(onChange)
     const initialValueRef = useRef(value)
 
@@ -97,7 +98,10 @@ function QuillEditor({ value, onChange, placeholder = "Escreva o conteúdo da po
         quillRef.current = quill
 
         if (initialValueRef.current) {
-            quill.root.innerHTML = initialValueRef.current
+            const sanitized = sanitizePostHtml(initialValueRef.current)
+            quill.clipboard.dangerouslyPasteHTML(sanitized, "silent")
+            const normalized = quill.root.innerHTML === "<p><br></p>" ? "" : quill.root.innerHTML
+            lastEmittedHtmlRef.current = normalized
         }
 
         // Apply translated tooltips to toolbar buttons
@@ -127,10 +131,9 @@ function QuillEditor({ value, onChange, placeholder = "Escreva o conteúdo da po
         }
 
         quill.on("text-change", () => {
-            isInternalChangeRef.current = true
             const html = quill.root.innerHTML === "<p><br></p>" ? "" : quill.root.innerHTML
+            lastEmittedHtmlRef.current = html
             onChangeRef.current(html)
-            isInternalChangeRef.current = false
         })
 
         return () => {
@@ -142,10 +145,13 @@ function QuillEditor({ value, onChange, placeholder = "Escreva o conteúdo da po
 
     // Sync external value updates (e.g. when post data loads)
     useEffect(() => {
-        if (!quillRef.current || isInternalChangeRef.current) return
+        if (!quillRef.current) return
+        if (value === lastEmittedHtmlRef.current) return
         const currentHtml = quillRef.current.root.innerHTML === "<p><br></p>" ? "" : quillRef.current.root.innerHTML
         if (value !== currentHtml) {
-            quillRef.current.root.innerHTML = value || ""
+            const sanitized = sanitizePostHtml(value || "")
+            quillRef.current.clipboard.dangerouslyPasteHTML(sanitized, "silent")
+            lastEmittedHtmlRef.current = value
         }
     }, [value])
 
