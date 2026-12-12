@@ -1,6 +1,10 @@
 import type { BaseApiResponse } from "../shared"
 import type { Category } from "./index"
 
+export interface GetCategoryResponse extends BaseApiResponse<{
+    category: Category
+}> {}
+
 export interface GetCategoriesResponse extends BaseApiResponse<{
     categories: Category[]
 }> {}
