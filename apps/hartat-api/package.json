@@ -3,9 +3,11 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "dev:remote": "wrangler dev --env remote",
     "deploy": "wrangler deploy --minify",
     "cf-typegen": "wrangler types ./src/types/cloudflare.d.ts --env-interface CloudflareBindings",
-    "setup-database": "wrangler d1 execute hartat-database --file src/db/schema.sql --remote"
+    "setup-database": "wrangler d1 execute hartat-database --file src/db/schema.sql --local",
+    "setup-database:remote": "wrangler d1 execute hartat-database --file src/db/schema.sql --remote"
   },
   "dependencies": {
     "@hartat/types": "*",

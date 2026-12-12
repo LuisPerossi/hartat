@@ -9,19 +9,40 @@
     {
       "binding": "db",
       "database_name": "hartat-database",
-      "database_id": "67cadac5-f14d-4d74-bc96-36c23bcd77d1",
-      "remote": true
+      "database_id": "67cadac5-f14d-4d74-bc96-36c23bcd77d1"
     }
   ],
   "r2_buckets": [
     {
       "binding": "bucket",
-      "bucket_name": "hartat-bucket",
-      "remote": true
+      "bucket_name": "hartat-bucket"
     }
   ],
   "vars": {
     "R2_BUCKET_URL": "https://media.hartat.com.br",
-    "CORS_ORIGINS": "https://hartat.com.br,https://www.hartat.com.br,https://admin.hartat.com.br,https://hartat-admin.pages.dev,http://localhost:5173"
+    "CORS_ORIGINS": "https://hartat.com.br,https://www.hartat.com.br,https://admin.hartat.com.br,https://hartat-admin.pages.dev"
+  },
+  "env": {
+    "remote": {
+      "d1_databases": [
+        {
+          "binding": "db",
+          "database_name": "hartat-database",
+          "database_id": "67cadac5-f14d-4d74-bc96-36c23bcd77d1",
+          "remote": true
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "bucket",
+          "bucket_name": "hartat-bucket",
+          "remote": true
+        }
+      ],
+      "vars": {
+        "R2_BUCKET_URL": "https://media.hartat.com.br",
+        "CORS_ORIGINS": "https://hartat.com.br,https://www.hartat.com.br,https://admin.hartat.com.br,https://hartat-admin.pages.dev"
+      }
+    }
   }
 }

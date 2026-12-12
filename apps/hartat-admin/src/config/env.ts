@@ -9,6 +9,10 @@ if (!MEDIA_URL) { throw new Error('MEDIA_URL variable not configured in wrangler
 if (!SITE_URL) { throw new Error('SITE_URL variable not configured in wrangler.jsonc') }
 
 export function getImageUrl(key: string, options?: { preview?: boolean }): string {
+    if (MEDIA_URL.endsWith('/images')) {
+        const query = options?.preview ? '?preview=true' : ''
+        return `${MEDIA_URL}/${encodeURIComponent(key)}${query}`
+    }
     const objectKey = options?.preview ? `${key}_thumbnail` : key
     return `${MEDIA_URL}/${encodeURIComponent(objectKey)}`
 }

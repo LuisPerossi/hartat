@@ -4,8 +4,8 @@
 interface __BaseEnv_CloudflareBindings {
 	bucket: R2Bucket;
 	db: D1Database;
-	R2_BUCKET_URL: "https://pub-6d71cdb9063b480da2ce87f884b8502a.r2.dev";
-	CORS_ORIGINS: "https://hartat.com.br,https://www.hartat.com.br,https://admin.hartat.com.br,https://hartat-admin.pages.dev,http://localhost:5173";
+	R2_BUCKET_URL: "https://media.hartat.com.br";
+	CORS_ORIGINS: "https://hartat.com.br,https://www.hartat.com.br,https://admin.hartat.com.br,https://hartat-admin.pages.dev";
 }
 declare namespace Cloudflare {
 	interface GlobalProps {

@@ -67,7 +67,6 @@ function readWranglerVars(): WranglerVars {
 
 const wranglerVars = readWranglerVars()
 const apiUrl = (process.env.API_URL ?? wranglerVars.API_URL ?? '/api').replace(/\/+$/, '')
-const mediaUrl = (process.env.MEDIA_URL ?? wranglerVars.MEDIA_URL ?? 'https://media.hartat.com.br').replace(/\/+$/, '')
 const siteUrl = (process.env.SITE_URL ?? wranglerVars.SITE_URL ?? 'https://hartat.com.br').replace(/\/+$/, '')
 
 // https://vite.dev/config/
@@ -76,6 +75,12 @@ export default defineConfig(({ command }) => {
     process.env.PUBLIC_API_URL ??
     (command === 'serve' ? 'http://127.0.0.1:8787' : wranglerVars.PUBLIC_API_URL) ??
     'http://127.0.0.1:8787'
+  ).replace(/\/+$/, '')
+
+  const mediaUrl = (
+    process.env.MEDIA_URL ??
+    (command === 'serve' ? `${publicApiUrl}/images` : wranglerVars.MEDIA_URL) ??
+    'https://media.hartat.com.br'
   ).replace(/\/+$/, '')
 
   return {
@@ -95,6 +100,9 @@ export default defineConfig(({ command }) => {
           target: publicApiUrl,
           changeOrigin: true,
           rewrite: (p) => p.replace(/^\/api(?=\/|$)/, ''),
+          ...(process.env.ADMIN_API_SECRET
+            ? { headers: { 'X-Admin-Secret': process.env.ADMIN_API_SECRET } }
+            : {}),
         },
       },
     },

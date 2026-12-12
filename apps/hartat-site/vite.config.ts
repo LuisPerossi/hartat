@@ -4,9 +4,22 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 import path from "path";
 
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
   plugins: [
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    cloudflare({
+      viteEnvironment: { name: "ssr" },
+      ...(command === "serve" && mode !== "remote"
+        ? {
+            config: {
+              vars: {
+                API_URL: "http://127.0.0.1:8787",
+                MEDIA_URL: "http://127.0.0.1:8787/images",
+              },
+              services: [],
+            },
+          }
+        : {}),
+    }),
     tailwindcss(),
     reactRouter(),
   ],
@@ -18,4 +31,4 @@ export default defineConfig({
   server: {
     port: 5174,
   },
-});
+}));
