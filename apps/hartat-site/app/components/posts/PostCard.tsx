@@ -33,6 +33,7 @@ export function PostCard({ post, mediaUrl }: PostCardProps) {
           alt={post.title}
           loading="lazy"
           onError={(e) => {
+            e.currentTarget.onerror = null;
             e.currentTarget.src = DEFAULT_FALLBACK_IMAGE;
           }}
           className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${post.image ? getBannerAlignmentClass(post.bannerAlignment) : "object-bottom"}`}

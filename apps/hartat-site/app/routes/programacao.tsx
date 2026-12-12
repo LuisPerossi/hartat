@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { data } from "react-router";
 import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import type { Event } from "@hartat/types/events";
@@ -37,6 +38,57 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
+const MAX_EVENT_PAGES = 10;
+
+async function fetchAllEventsByType(
+  api: ReturnType<typeof createApiClient>,
+  type: "regular" | "special",
+): Promise<Event[]> {
+  const firstRes = await api.getEvents(
+    new URLSearchParams({
+      type,
+      page: "1",
+      limit: "100",
+      sort: "dateStart",
+      order: "desc",
+    }),
+  );
+
+  const firstEvents = firstRes.data?.events ?? [];
+  const totalPages = Math.min(
+    firstRes.data?.pagination?.totalPages ?? 1,
+    MAX_EVENT_PAGES,
+  );
+
+  if (totalPages <= 1) {
+    return firstEvents.reverse();
+  }
+
+  const remainingPages = Array.from({ length: totalPages - 1 }, (_, i) => i + 2);
+  const restResponses = await Promise.all(
+    remainingPages.map((page) =>
+      api.getEvents(
+        new URLSearchParams({
+          type,
+          page: String(page),
+          limit: "100",
+          sort: "dateStart",
+          order: "desc",
+        }),
+      ),
+    ),
+  );
+
+  const all = [...firstEvents];
+  for (const res of restResponses) {
+    all.push(...(res.data?.events ?? []));
+  }
+
+  return all.sort(
+    (a, b) => new Date(a.dateStart).getTime() - new Date(b.dateStart).getTime(),
+  );
+}
+
 export async function loader({ context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const api = createApiClient(env.API_URL, env.API);
@@ -45,31 +97,26 @@ export async function loader({ context }: Route.LoaderArgs) {
 
   let regularEvents: Event[] = [];
   let agendaEvents: Event[] = [];
+  let degraded = false;
 
   try {
-    const [regularRes, agendaRes] = await Promise.all([
-      api.getEvents(
-        new URLSearchParams({
-          type: "regular",
-          limit: "100",
-          sort: "dateStart",
-          order: "asc",
-        }),
-      ),
-      api.getEvents(
-        new URLSearchParams({
-          type: "special",
-          limit: "100",
-          sort: "dateStart",
-          order: "asc",
-        }),
-      ),
+    const [regular, agenda] = await Promise.all([
+      fetchAllEventsByType(api, "regular"),
+      fetchAllEventsByType(api, "special"),
     ]);
 
-    regularEvents = regularRes.data?.events ?? [];
-    agendaEvents = agendaRes.data?.events ?? [];
+    regularEvents = regular;
+    agendaEvents = agenda;
   } catch (error) {
+    degraded = true;
     console.error("Failed to fetch events:", error);
+  }
+
+  if (degraded) {
+    return data(
+      { regularEvents, agendaEvents, todayKey, mediaUrl },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   }
 
   return { regularEvents, agendaEvents, todayKey, mediaUrl };

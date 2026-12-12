@@ -1,4 +1,4 @@
-import { Form, Link, useNavigation, useSearchParams } from "react-router";
+import { data, Form, Link, useNavigation, useSearchParams } from "react-router";
 import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { CaretLeftIcon } from "@phosphor-icons/react/dist/ssr/CaretLeft";
 import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr/CaretRight";
@@ -89,6 +89,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
   let categories: Category[] = [];
   let posts: Post[] = [];
+  let degraded = false;
   let pagination: Pagination = {
     currentPage: pageParam,
     perPage: PAGE_LIMIT,
@@ -100,6 +101,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     const categoriesRes = await api.getCategories();
     categories = categoriesRes.data?.categories ?? [];
   } catch (error) {
+    degraded = true;
     console.error("Failed to fetch categories:", error);
   }
 
@@ -107,9 +109,19 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const activeCategories = categories.filter((cat) =>
     requestedKeys.has(normalizeCategoryKey(cat.name)),
   );
+  const hasUnknownCategoryFilter =
+    rawCategories.length > 0 && activeCategories.length === 0;
 
   try {
-    if (activeCategories.length <= 1) {
+    if (hasUnknownCategoryFilter) {
+      posts = [];
+      pagination = {
+        currentPage: 1,
+        perPage: PAGE_LIMIT,
+        totalRecords: 0,
+        totalPages: 1,
+      };
+    } else if (activeCategories.length <= 1) {
       const params = new URLSearchParams({
         page: String(pageParam),
         limit: String(PAGE_LIMIT),
@@ -131,7 +143,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       }
     } else {
       // Multi-category selection: fetch per selected category and merge
-      const responses = await Promise.all(
+      const settled = await Promise.allSettled(
         activeCategories.map((cat) => {
           const params = new URLSearchParams({
             categoryId: String(cat.id),
@@ -149,8 +161,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
       const seen = new Set<number>();
       const merged: Post[] = [];
-      for (const res of responses) {
-        for (const post of res.data?.posts ?? []) {
+      for (const result of settled) {
+        if (result.status === "rejected") {
+          degraded = true;
+          console.error("Failed to fetch category posts:", result.reason);
+          continue;
+        }
+        for (const post of result.value.data?.posts ?? []) {
           if (!seen.has(post.id)) {
             seen.add(post.id);
             merged.push(post);
@@ -185,10 +202,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       };
     }
   } catch (error) {
+    degraded = true;
     console.error("Failed to fetch posts:", error);
   }
 
-  return {
+  const payload = {
     posts,
     pagination,
     categories,
@@ -198,6 +216,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     sort: sortOption.value,
     mediaUrl,
   };
+
+  if (degraded) {
+    return data(payload, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  return payload;
 }
 
 export default function Postagens({ loaderData }: Route.ComponentProps) {
@@ -312,6 +336,7 @@ export default function Postagens({ loaderData }: Route.ComponentProps) {
               className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-secondary"
             />
             <input
+              key={search}
               type="search"
               name="q"
               defaultValue={search}

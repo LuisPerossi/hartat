@@ -19,6 +19,7 @@ export function createApiClient(baseUrl: string, apiService?: Fetcher) {
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const requestInit: RequestInit = {
       ...init,
+      signal: init?.signal ?? AbortSignal.timeout(10_000),
       headers: {
         Accept: "application/json",
         ...init?.headers,
@@ -35,7 +36,8 @@ export function createApiClient(baseUrl: string, apiService?: Fetcher) {
         if (import.meta.env.DEV && res.status === 503) {
           res = await fetch(`${normalizedBase}${path}`, requestInit);
         }
-      } catch {
+      } catch (error) {
+        console.error(`API service binding fetch failed for ${path}:`, error);
         if (!import.meta.env.DEV) throw new ApiError(502, "API service unavailable");
         res = await fetch(`${normalizedBase}${path}`, requestInit);
       }
@@ -65,7 +67,7 @@ export function createApiClient(baseUrl: string, apiService?: Fetcher) {
     getEvents: (params?: URLSearchParams) =>
       request<GetEventsResponse>(`/events${params ? `?${params}` : ""}`),
     getEventById: (id: string | number) =>
-      request<GetEventResponse>(`/events/${id}`),
+      request<GetEventResponse>(`/events/${encodeURIComponent(String(id))}`),
     getCategories: () => request<GetCategoriesResponse>("/categories"),
     getImages: (params?: URLSearchParams) =>
       request<GetImagesResponse>(`/images${params ? `?${params}` : ""}`),

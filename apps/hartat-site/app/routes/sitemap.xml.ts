@@ -74,6 +74,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   const api = createApiClient(env.API_URL, env.API);
 
   const entries: SitemapEntry[] = [...STATIC_ENTRIES];
+  let degraded = false;
 
   try {
     const posts = await fetchAllPosts(api);
@@ -86,6 +87,7 @@ export async function loader({ context }: Route.LoaderArgs) {
       });
     }
   } catch (err) {
+    degraded = true;
     console.error("[sitemap.xml] Failed to fetch posts:", err);
   }
 
@@ -100,7 +102,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   return new Response(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": degraded ? "no-store" : "public, max-age=3600",
     },
   });
 }

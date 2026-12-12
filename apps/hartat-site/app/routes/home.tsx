@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { data, Link } from "react-router";
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank";
 import { ImageIcon } from "@phosphor-icons/react/dist/ssr/Image";
@@ -121,6 +121,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   const mediaUrl = env.MEDIA_URL;
 
   let highlightedPosts: Post[] = [];
+  let degraded = false;
   try {
     const response = await api.getPosts(
       new URLSearchParams({
@@ -132,7 +133,15 @@ export async function loader({ context }: Route.LoaderArgs) {
     );
     highlightedPosts = response.data?.posts ?? [];
   } catch (error) {
+    degraded = true;
     console.error("Failed to fetch highlighted posts:", error);
+  }
+
+  if (degraded) {
+    return data(
+      { highlightedPosts, mediaUrl },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   }
 
   return { highlightedPosts, mediaUrl };
