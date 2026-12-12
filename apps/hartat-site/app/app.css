@@ -161,6 +161,7 @@ body {
   border-radius: 0.75rem;
   margin: 0.5rem 0;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  cursor: zoom-in;
 }
 
 .post-content span {

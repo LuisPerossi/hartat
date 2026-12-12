@@ -1,10 +1,12 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link, useBlocker, useNavigate } from "react-router-dom"
 import { ArrowLeftIcon, CalendarBlankIcon, ClockCounterClockwiseIcon, PencilIcon, StarIcon } from "@phosphor-icons/react"
 import { getImageUrl } from "@/config/env"
 import type { Post } from "@hartat/types/posts"
+import { sanitizePostHtml } from "@hartat/types/shared"
 import { formatDateTime, getBannerAlignmentClass, isPostModified } from "../utils/format"
 import CategoryBadge from "@/components/CategoryBadge"
+import ImageLightbox, { type LightboxImage } from "./ImageLightbox"
 
 interface PostPreviewProps {
     post: Post
@@ -65,6 +67,41 @@ function PostPreview({
     const bannerUrl = post.image?.key
         ? getImageUrl(post.image.key)
         : null
+    const contentRef = useRef<HTMLDivElement>(null)
+    const [lightbox, setLightbox] = useState<{
+        images: LightboxImage[]
+        index: number
+    } | null>(null)
+
+    const openLightboxForSrc = (clickedSrc: string, clickedAlt: string) => {
+        const images: LightboxImage[] = []
+        if (bannerUrl) {
+            images.push({ src: bannerUrl, alt: post.title })
+        }
+        const contentImgs = contentRef.current?.querySelectorAll("img") ?? []
+        contentImgs.forEach((img) => {
+            if (img.src) {
+                images.push({ src: img.src, alt: img.alt || "" })
+            }
+        })
+
+        const matchIndex = images.findIndex((img) => img.src === clickedSrc)
+        if (matchIndex >= 0) {
+            setLightbox({ images, index: matchIndex })
+        } else {
+            setLightbox({ images: [{ src: clickedSrc, alt: clickedAlt }], index: 0 })
+        }
+    }
+
+    const handleContentClick = (e: React.MouseEvent<HTMLDivElement>) => {
+        const target = e.target as HTMLElement | null
+        if (target?.tagName === "IMG") {
+            const img = target as HTMLImageElement
+            if (img.src) {
+                openLightboxForSrc(img.src, img.alt || "")
+            }
+        }
+    }
 
     const handleBack = () => {
         if (isDraft && returnTo) {
@@ -130,7 +167,8 @@ function PostPreview({
                         <img
                             src={bannerUrl}
                             alt={post.title}
-                            className={`h-full w-full object-cover ${getBannerAlignmentClass(post.bannerAlignment)}`}
+                            onClick={() => openLightboxForSrc(bannerUrl, post.title)}
+                            className={`h-full w-full cursor-zoom-in object-cover ${getBannerAlignmentClass(post.bannerAlignment)}`}
                         />
                         <div
                             aria-hidden="true"
@@ -171,8 +209,10 @@ function PostPreview({
 
                     {/* Rendered Rich Text (Quill HTML) */}
                     <div
+                        ref={contentRef}
+                        onClick={handleContentClick}
                         className="post-content-preview mt-8 wrap-break-word text-base leading-relaxed text-gray-900 sm:text-lg"
-                        dangerouslySetInnerHTML={{ __html: post.content }}
+                        dangerouslySetInnerHTML={{ __html: sanitizePostHtml(post.content) }}
                     />
                 </div>
             </article>
@@ -274,12 +314,24 @@ function PostPreview({
                     border-radius: 0.75rem;
                     margin: 0.5rem 0;
                     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+                    cursor: zoom-in;
                 }
                 .post-content-preview span {
                     background-color: transparent !important;
                     color: inherit !important;
                 }
             `}</style>
+
+            {lightbox && (
+                <ImageLightbox
+                    images={lightbox.images}
+                    currentIndex={lightbox.index}
+                    onChangeIndex={(index) =>
+                        setLightbox((prev) => (prev ? { ...prev, index } : null))
+                    }
+                    onClose={() => setLightbox(null)}
+                />
+            )}
         </div>
     )
 }

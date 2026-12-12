@@ -1,7 +1,9 @@
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank";
 import { CaretLeftIcon } from "@phosphor-icons/react/dist/ssr/CaretLeft";
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ClockCounterClockwise";
+import { sanitizePostHtml } from "@hartat/types/shared";
 import type { Route } from "./+types/postagem";
 import { cloudflareContext } from "@/lib/cloudflare.server";
 import { ApiError, createApiClient } from "@/lib/api";
@@ -14,13 +16,14 @@ import {
   stripHtml,
 } from "@/lib/format";
 import { CategoryBadge } from "@/components/ui/CategoryBadge";
+import { ImageLightbox, type LightboxImage } from "@/components/posts/ImageLightbox";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData?.post) {
     return [{ title: "Postagem não encontrada — Espaço Hartãt" }];
   }
 
-  const { post, mediaUrl, apiUrl } = loaderData;
+  const { post, mediaUrl } = loaderData;
   const rawDescription = post.excerpt?.trim() || stripHtml(post.content);
   const description =
     rawDescription.length > 160
@@ -57,7 +60,14 @@ export async function loader({ params, context }: Route.LoaderArgs) {
       throw new Response("Postagem não encontrada", { status: 404 });
     }
 
-    return { post, mediaUrl, apiUrl };
+    const sanitizedContent = sanitizePostHtml(
+      rewriteMediaUrls(post.content, mediaUrl, apiUrl),
+    );
+
+    return {
+      post: { ...post, content: sanitizedContent },
+      mediaUrl,
+    };
   } catch (error) {
     if (error instanceof Response) throw error;
     if (error instanceof ApiError && error.status === 404) {
@@ -68,16 +78,60 @@ export async function loader({ params, context }: Route.LoaderArgs) {
 }
 
 export default function Postagem({ loaderData }: Route.ComponentProps) {
-  const { post, mediaUrl, apiUrl } = loaderData;
+  const { post, mediaUrl } = loaderData;
   const navigate = useNavigate();
 
   const bannerUrl = getImageUrl(mediaUrl, post.image?.key);
   const createdDate = formatDateTime(post.createdAt);
   const modified = isPostModified(post.createdAt, post.updatedAt);
   const updatedDate = modified ? formatDateTime(post.updatedAt) : null;
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [lightbox, setLightbox] = useState<{
+    images: LightboxImage[];
+    index: number;
+  } | null>(null);
+
+  const openLightboxForSrc = (clickedSrc: string, clickedAlt: string) => {
+    const images: LightboxImage[] = [];
+    if (bannerUrl) {
+      images.push({ src: bannerUrl, alt: post.title });
+    }
+    const contentImgs = contentRef.current?.querySelectorAll("img") ?? [];
+    contentImgs.forEach((img) => {
+      if (img.src) {
+        images.push({ src: img.src, alt: img.alt || "" });
+      }
+    });
+
+    const matchIndex = images.findIndex((img) => img.src === clickedSrc);
+    if (matchIndex >= 0) {
+      setLightbox({ images, index: matchIndex });
+    } else {
+      setLightbox({ images: [{ src: clickedSrc, alt: clickedAlt }], index: 0 });
+    }
+  };
+
+  const handleContentClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.tagName === "IMG") {
+      const img = target as HTMLImageElement;
+      if (img.src) {
+        openLightboxForSrc(img.src, img.alt || "");
+      }
+    }
+  };
 
   const handleBack = () => {
-    if (window.history.length > 1) {
+    const hasInternalReferrer = (() => {
+      if (!document.referrer) return false;
+      try {
+        return new URL(document.referrer).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    })();
+
+    if (window.history.length > 1 && hasInternalReferrer) {
       navigate(-1);
     } else {
       navigate("/postagens");
@@ -92,7 +146,8 @@ export default function Postagem({ loaderData }: Route.ComponentProps) {
           <img
             src={bannerUrl}
             alt={post.title}
-            className={`h-full w-full object-cover ${getBannerAlignmentClass(post.bannerAlignment)}`}
+            onClick={() => openLightboxForSrc(bannerUrl, post.title)}
+            className={`h-full w-full cursor-zoom-in object-cover ${getBannerAlignmentClass(post.bannerAlignment)}`}
           />
           <div
             aria-hidden="true"
@@ -159,10 +214,23 @@ export default function Postagem({ loaderData }: Route.ComponentProps) {
 
         {/* Rendered Rich Text (Quill HTML) */}
         <div
+          ref={contentRef}
+          onClick={handleContentClick}
           className="post-content mt-8 wrap-break-word text-base leading-relaxed text-black sm:text-lg"
-          dangerouslySetInnerHTML={{ __html: rewriteMediaUrls(post.content, mediaUrl, apiUrl) }}
+          dangerouslySetInnerHTML={{ __html: post.content }}
         />
       </div>
+
+      {lightbox && (
+        <ImageLightbox
+          images={lightbox.images}
+          currentIndex={lightbox.index}
+          onChangeIndex={(index) =>
+            setLightbox((prev) => (prev ? { ...prev, index } : null))
+          }
+          onClose={() => setLightbox(null)}
+        />
+      )}
     </article>
   );
 }
